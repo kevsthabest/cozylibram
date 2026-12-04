@@ -9,17 +9,11 @@
  * .test/appversion.test.js). The version is also stamped onto every
  * analytics event: js/065 reads APP_VERSION through the bridge.
  *
- * The rest of the file exists because the phone caches the app
- * aggressively (service worker), so after a deploy a device can look
- * stuck on the old version — and "which version am I on?" has three
- * different honest answers. APP_VERSION is the running bundle;
- * runningAppVersion reads sw.js back through the controlling service
- * worker (cache-first), i.e. the copy this device actually runs;
- * checkBootVersion instead fetches this file from the server (the
- * ?probe= query busts the cache-first match) and, on a mismatch,
- * raises the tap-to-refresh banner — never an auto-reload, because
- * the reader might be mid-action. watchForAppUpdates drives the same
- * banner from service-worker lifecycle events instead. Everything
+ * The Settings version is the bundle this page loaded, not a fetch of
+ * sw.js (which can be newer than an already-open tab). checkBootVersion
+ * separately probes the server, using a query to bypass the precache,
+ * and raises a tap-to-refresh banner. watchForAppUpdates also watches
+ * the service-worker lifecycle. Everything
  * here is best-effort: a failed probe (offline) skips silently.
  *
  * This file's outbound reads are wired as real imports — AppLog from
@@ -30,7 +24,7 @@
 import { AppLog } from './002-log.js';
 import { icon } from './050-helpers.js';
 
-export const APP_VERSION = 'v651';
+export const APP_VERSION = 'v652';
 
 
 /* Pure: pull 'vNN' out of sw.js text. Covered by appversion.test.js. */
@@ -39,15 +33,10 @@ export function parseSwVersion(text) {
   return m ? m[1] : null;
 }
 
-/* This fetch goes through the controlling service worker (cache-first), so
-   the sw.js we read back is the one that installed the running version —
-   i.e. the version this device is actually on, not the server's. */
+/* Report the loaded bundle. This works offline and stays accurate even
+   when a new service worker takes control of an old tab. */
 export async function runningAppVersion() {
-  try {
-    const res = await fetch('./sw.js');
-    if (!res.ok) return null;
-    return parseSwVersion(await res.text());
-  } catch (e) { return null; }
+  return APP_VERSION;
 }
 
 /* v55 marker: present only in the fixed grid CSS. Checked by cssGridStatus(). */
@@ -104,39 +93,57 @@ export async function checkBootVersion() {
   } catch (e) { /* offline or probe blocked — skip silently */ }
 }
 
-/* Ask the service worker for an update; reload into it when one is ready. */
+/* Wait for a terminal install outcome, not merely the transient waiting
+   slot: this app's worker calls skipWaiting(), so that slot can be empty. */
+function waitForWorkerOutcome(worker) {
+  return new Promise(resolve => {
+    const finish = state => {
+      clearTimeout(timer);
+      worker.removeEventListener('statechange', check);
+      resolve(state);
+    };
+    const check = () => {
+      if (worker.state === 'activated' || worker.state === 'redundant') finish(worker.state);
+    };
+    const timer = setTimeout(() => finish('timeout'), 20000);
+    worker.addEventListener('statechange', check);
+    check();
+  });
+}
+
+/* Manual check only; reload when the replacement has actually activated. */
 export async function checkForAppUpdate(statusEl) {
   const say = t => { if (statusEl) statusEl.textContent = t; };
   try {
     if (!('serviceWorker' in navigator)) { say('No service worker in this browser.'); return; }
     const reg = await navigator.serviceWorker.getRegistration();
     if (!reg) { say('Not installed here — just reload the page.'); return; }
+
     say('Checking for updates…');
-    await reg.update();
-    if (reg.waiting) {
-      say('Update ready — reloading…');
-      setTimeout(() => location.reload(), 600);
-      return;
+    const previous = reg.active;
+    let candidate = reg.installing || reg.waiting;
+    const capture = () => { candidate = reg.installing || reg.waiting || candidate; };
+    let outcome;
+    reg.addEventListener('updatefound', capture);
+    try {
+      await reg.update();
+      capture();
+      // The new worker may already have left installing/waiting.
+      if (reg.active && reg.active !== previous) candidate = reg.active;
+      outcome = candidate ? await waitForWorkerOutcome(candidate) : null;
+    } finally {
+      reg.removeEventListener('updatefound', capture);
     }
-    let nw = reg.installing;
-    if (!nw) {
-      nw = await new Promise(resolve => {
-        const to = setTimeout(() => resolve(null), 4000);
-        reg.addEventListener('updatefound', () => { clearTimeout(to); resolve(reg.installing); }, { once: true });
-      });
-    }
-    if (!nw) { say('You are on the latest version ✓'); return; }
-    await new Promise(resolve => {
-      if (nw.state === 'installed' || nw.state === 'redundant') return resolve();
-      nw.addEventListener('statechange', () => {
-        if (nw.state === 'installed' || nw.state === 'redundant') resolve();
-      });
-    });
-    if (reg.waiting) {
+
+    if (outcome === 'activated') {
       say('Update ready — reloading…');
-      setTimeout(() => location.reload(), 600);
+      location.reload();
+    } else if (outcome === 'redundant') {
+      say('Update didn’t install. Try again.');
+    } else if (outcome === 'timeout') {
+      say('Update is not ready yet. Try again in a moment.');
     } else {
-      say('You are on the latest version ✓');
+      say('No new update found.');
     }
   } catch (e) { say('Could not check: ' + (e && e.message ? e.message : e)); }
 }
