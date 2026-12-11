@@ -90,6 +90,47 @@ ok('checkBootVersion is defined', typeof cbv === 'function');
   window._showUpdateBanner = origBanner;
   ok('checkBootVersion raises the banner when the server is newer', bannerCalls === 1);
 
+
+  // Settings must describe this tab, not a newer worker's network script.
+  let versionFetches = 0;
+  window.fetch = async () => {
+    versionFetches++;
+    return { ok: true, text: async () => "const CACHE = 'cozy-libram-v999';" };
+  };
+  ok('running version is this bundle and needs no network',
+    await window.runningAppVersion() === window.eval('APP_VERSION') &&
+    versionFetches === 0);
+
+  // Some workers skip waiting, and an install failure is a terminal state
+  // without a waiting worker. Keep those outcomes distinct from no update.
+  const makeWorker = state => Object.assign(new window.EventTarget(), { state });
+  const reg = new window.EventTarget();
+  reg.active = makeWorker('activated');
+  const status = doc.createElement('span');
+  Object.defineProperty(window.navigator, 'serviceWorker', {
+    configurable: true, value: { getRegistration: async () => reg }
+  });
+
+  reg.update = async () => {};
+  await window.checkForAppUpdate(status);
+  ok('no new worker reports no new update', status.textContent === 'No new update found.');
+
+  reg.update = async () => {
+    const failed = makeWorker('installing');
+    reg.installing = failed;
+    reg.dispatchEvent(new window.Event('updatefound'));
+    reg.installing = null;
+    failed.state = 'redundant';
+    failed.dispatchEvent(new window.Event('statechange'));
+  };
+  await window.checkForAppUpdate(status);
+  ok('failed install is reported even after the installing slot is empty',
+    /didn.t install/i.test(status.textContent));
+
+  reg.update = async () => { throw new Error('offline'); };
+  await window.checkForAppUpdate(status);
+  ok('update request failure is reported', status.textContent === 'Could not check: offline');
+
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) process.exit(1);
 })();
