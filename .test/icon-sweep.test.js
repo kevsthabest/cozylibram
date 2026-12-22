@@ -222,13 +222,16 @@ const ALLOW = [
   // the pictograph set by design).
   { file: 'js/239-finale.js', key: "toast('Making your card…", why: TOAST },
   // js/245 (book reviews) — spice peppers are card CONTENT (ADR-010:
-  // content emoji is untouched by the footer rule), in the Circle
-  // card's HTML and on the exported canvas card, exactly as js/170's
-  // book card prints them; the ⚠ is the canvas spoiler tag's text.
+  // content emoji is untouched by the footer rule), in the journal
+  // card's HTML (own + Circle) and on the exported canvas card,
+  // exactly as js/170's book card prints them; the ⚠ is the canvas
+  // spoiler tag's text; the canvas format row's glyphs are card
+  // content too (canvas text cannot use the SVG icon set).
   { file: 'js/245-reviews.js', key: "toast('Making your card…", why: TOAST },
-  { file: 'js/245-reviews.js', key: 'rev-peppers', why: PROSE },
+  { file: 'js/245-reviews.js', key: 'rev-jspice', why: PROSE },
   { file: 'js/245-reviews.js', key: 'SPOILERS', why: CANVAS },
   { file: 'js/245-reviews.js', key: 'model.spice', why: CANVAS },
+  { file: 'js/245-reviews.js', key: "[['audio', '🎧', 'AUDIO']", why: CANVAS },
 ];
 
 const emojiLines = {}; // file -> [{n, line}]

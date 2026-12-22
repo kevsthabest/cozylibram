@@ -4439,6 +4439,69 @@ h2.section, h3.section { font-size: 20px; margin: 18px 0 6px; font-style: italic
   line-height: 1.45; margin: 2px 0 0; overflow-wrap: break-word; }
 .rev-blur { filter: blur(7px); user-select: none; pointer-events: none; }
 .rev-reveal { margin-top: 6px; }
+.rev-handle { color: var(--muted); font-size: 13px; }
+
+/* ---- The journal page (restyle 2026-12-22): the review's resting
+   state is a composed reading-journal page, not a form. Panels tint
+   from the ACTIVE theme's tokens (soft color-mix washes over the
+   card surface) so the page holds in every theme — no fixed pastel
+   hexes here; the fixed cream palette lives only on the exported
+   canvas card, which is a keepsake in the template's own colours.
+   Two decorative elements at most: the header and its heart. ---- */
+.rev-journal .rev-jhead, .rev-ccard .rev-jhead { text-align: center; font-size: 19px;
+  font-weight: 900; letter-spacing: .18em; text-transform: uppercase; color: var(--ink); }
+.rev-jdiv { text-align: center; color: var(--accent); line-height: 1; margin: 2px 0 10px; }
+.rev-jdiv svg { width: 15px; height: 15px; }
+.rev-jtop { display: flex; gap: 10px; margin-bottom: 10px; }
+.rev-jcover { flex: 0 0 104px; width: 104px; height: 156px; border-radius: 7px;
+  overflow: hidden; border: 1px solid var(--line); background: var(--card2); }
+.rev-jcover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rev-jcover svg { width: 34px; height: 34px; margin: 60px auto 0; display: block; color: var(--faint); }
+.rev-jpanel { border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
+.rev-jfacts { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.75;
+  background: color-mix(in srgb, var(--accent) 9%, var(--card)); }
+.rev-jfact b { color: var(--ink); }
+.rev-jfact span { font-family: Georgia, 'Times New Roman', serif; font-style: italic;
+  font-size: 13.5px; color: var(--ink); overflow-wrap: break-word; }
+.rev-jlabel { font-size: 11px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted); }
+.rev-jrating { margin-bottom: 10px; background: color-mix(in srgb, var(--gold) 10%, var(--card)); }
+.rev-jstars { font-size: 30px; line-height: 1.2; letter-spacing: 3px; color: var(--gold); }
+.rev-jstars .off { color: var(--faint); opacity: .45; }
+.rev-jspice { font-size: 13px; margin-top: 2px; }
+.rev-jrow2 { display: flex; gap: 10px; margin-bottom: 10px; }
+.rev-jrow2 .rev-jpanel { flex: 1; min-width: 0; }
+.rev-jfmt-panel { background: color-mix(in srgb, var(--info) 9%, var(--card)); }
+.rev-jfmt-row { display: flex; justify-content: space-around; }
+.rev-jfmt { display: flex; flex-direction: column; align-items: center; gap: 3px;
+  font-size: 10px; font-weight: 700; letter-spacing: .04em; color: var(--muted); }
+.rev-jfmt svg { width: 20px; height: 20px; }
+.rev-jfmt.on { color: var(--ink); }
+.rev-jbox { width: 15px; height: 15px; border: 1.5px solid var(--faint); border-radius: 3px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 900; color: var(--danger); line-height: 1; }
+.rev-jfave { background: color-mix(in srgb, var(--accent-deep) 12%, var(--card)); }
+.rev-jfave-name { font-family: Georgia, 'Times New Roman', serif; font-style: italic;
+  font-size: 16.5px; color: var(--accent); overflow-wrap: break-word; margin-top: 2px; }
+.rev-jprose { background: var(--card); }
+.rev-jlines { font-family: Georgia, 'Times New Roman', serif; font-size: 15px;
+  line-height: 24px; margin-top: 4px;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 23px,
+    color-mix(in srgb, var(--faint) 32%, transparent) 23px,
+    color-mix(in srgb, var(--faint) 32%, transparent) 24px); }
+.rev-jlines p { margin: 0 0 24px; overflow-wrap: break-word; }
+.rev-jlines p:last-child { margin-bottom: 0; }
+.rev-jactions { display: flex; gap: 8px; margin-top: 12px; }
+.rev-ccard { margin-bottom: 14px; }
+.rev-ccard:last-child { margin-bottom: 2px; }
+/* The editor sheet: the form the card never shows. */
+.rev-sheet textarea, .rev-sheet input[type="text"] { width: 100%; }
+.rev-fmt-pick { display: flex; gap: 6px; }
+.rev-fmt-btn { flex: 1; padding: 8px 0; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.rev-fmt-btn.active { background: color-mix(in srgb, var(--accent) 16%, var(--card));
+  color: var(--ink); border-color: var(--accent); }
 
 .portrait-full { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
 .portrait-bsec { margin-bottom: 10px; }

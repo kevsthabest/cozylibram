@@ -106,3 +106,54 @@ thoughts) undisturbed.
   landing as notes; a review is written in the app.
 - Review prompts for unfinished books. Reviews are for completed
   books; Marginalia already covers the in-progress case.
+
+## Restyle addendum (2026-12-22)
+
+Round 1 shipped (PR #430, app v652, migration v654) with the review
+as a settings-style form. The User then shared the actual BookTok
+artifact — a reading-journal template page — and ruled: design it
+like that instead, fave character included. This addendum records
+what round 2 changes; everything above that it does not mention
+stands unchanged.
+
+- **The resting state is a journal page, not a form.** Header
+  ("Book review" + one heart divider — two decorative elements,
+  the restraint bar), the book's real cover beside a facts panel
+  (Title / Author / Genre / Pages / Published, all pulled from the
+  book's own metadata, rows omitted when the book has no value),
+  a MY RATING panel with the existing stars rendered large, a
+  format tick row (Audio / Physical / Ebook), a Fave Character
+  panel, and a MY REVIEW panel on ruled lines where the three
+  fields render as one flowing prose piece — no sub-labels.
+- **Nothing new is asked.** The facts come from the book record;
+  the format pre-ticks from the book's format field. Hard
+  constraint, the User's words: the review flow asks nothing
+  about tropes or triggers.
+- **Editing moves to a sheet** (the shared swipe-to-dismiss
+  pattern): the three text fields, a Fave character input (free
+  text, with the book's character names as suggestions), the
+  format pick, and the spoiler + Share-to-Circle toggles. Save
+  commits the whole form; the share projection follows with
+  round 1's refusal/failure handling.
+- **Fave Character** is one new optional field on the review
+  (`book.review.faveCharacter`, 200-char cap). Migration **v655**
+  adds the `fave_character` column to the projection and replaces
+  `review_project` with a six-arg door — the five-arg signature
+  is dropped, never left standing as an overload — screening the
+  name through the same 'bio' lane; the gated reader returns it
+  in the card payload. Revokes name PUBLIC and ANON explicitly,
+  per the v654 gate lesson. Pre-v655 the client fails quiet
+  exactly as it did pre-v654.
+- **Circle cards render the same journal page**, read-only, with
+  the author's header instead of buttons. The format row is
+  omitted there: the author's format pick is not projected, and
+  ticking the viewer's format on the author's card would
+  misattribute it.
+- **The export card is redrawn as the template itself** — fixed
+  cream-paper palette (a keepsake artifact carries its own
+  colours; the in-app page tints from the active theme instead),
+  same panels, ruled review panel, shared ADR-010 footer,
+  anonymous as before.
+- Version v653. Gates as round 1: Advisor PASS on v655 before
+  merge, the User's word for the apply, pair re-verification
+  after.
