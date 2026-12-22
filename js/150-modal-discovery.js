@@ -1430,6 +1430,12 @@ export function renderDetailModal(b, viaBook) {
     '<div id="m-chaptermeta"></div>' +
     '<div class="chips" id="f-axadd">' + axAddHTML() + '</div>' +
     '<p class="note" style="margin:6px 0 0">Only the axes that fit this book are shown.</p></div>' +
+    // Book reviews (js/245 fills both slots async): my review sits
+    // directly under the rating card — the verdict under the stars —
+    // and the Circle's shared reviews for this book sit under mine.
+    // Both slots stay empty unless their fills have something to say.
+    '<div id="m-review"></div>' +
+    '<div id="m-circle-reviews"></div>' +
     aboutHTML +
     // v337: Memorable quotes — the work's quotes from the corpus, painted
     // by loadQuotesForBook below; the wrap stays hidden until quotes land.
@@ -2187,6 +2193,10 @@ export function renderDetailModal(b, viaBook) {
     if (wasRead) {
       try { if (typeof maybeShowDnaSurvey === 'function') maybeShowDnaSurvey(b); } catch (e) {}
       try { if (typeof maybeFinaleCeremony === 'function') maybeFinaleCeremony(b); } catch (e) {}
+      // Book reviews: the once-only, dismissible "add your review"
+      // offer rides the same deferred celebration — it never gates
+      // the close and never fires for a book that already has one.
+      try { if (typeof maybeReviewOffer === 'function') maybeReviewOffer(b); } catch (e) {}
     }
     if (wasDnf) { try { if (typeof openDnfReasonSheet === 'function') openDnfReasonSheet(b); } catch (e) {} }
   };
@@ -2281,6 +2291,9 @@ export function renderDetailModal(b, viaBook) {
   // v574: Marginalia (js/242) — fills #m-marginalia with the
   // progress-gated circle notes for this book; silent otherwise.
   if (typeof fillMarginalia === 'function') fillMarginalia(b);
+  // Book reviews (js/245): my review editor + the Circle's cards.
+  if (typeof fillReviewSection === 'function') fillReviewSection(b);
+  if (typeof fillCircleReviews === 'function') fillCircleReviews(b);
   // v582: Gift a Book (js/243) — fills #f-giftbuy with the Buy
   // button when this is your own trophy want; silent otherwise.
   const giftBuySlot = document.getElementById('f-giftbuy');
@@ -2689,6 +2702,7 @@ export function renderDetailModal(b, viaBook) {
     if (!draft.title.trim()) draft.title = 'Untitled';
     draft.log = b.log;
     draft.quotes = b.quotes; // v75: quotes save immediately — don't clobber them
+    draft.review = b.review; // book reviews (js/245) save immediately too — same rule
     draft.cover = b.cover; // v168: the cover picker saves immediately too — don't clobber it
     draft.isbn = b.isbn; // v210: the edition picker saves immediately too — don't clobber it
     draft._mtime = b._mtime; // P0 fix: the draft copied a stale _mtime at open; live edits

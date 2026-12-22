@@ -4418,6 +4418,28 @@ h2.section, h3.section { font-size: 20px; margin: 18px 0 6px; font-style: italic
   border-left: 3px solid var(--gold, #c9a227); margin: 0 0 12px; padding: 2px 0 2px 10px; }
 .marg-mine { display: flex; flex-direction: column; gap: 10px; }
 
+/* ---- Book reviews (js/245): my verdict under the rating card, and
+   the Circle's shared reviews under mine. The friend card mirrors
+   the margin card's quiet frame; a spoiler-flagged review's fields
+   sit behind the courtesy blur until revealed. ---- */
+.rev-card textarea { width: 100%; }
+.rev-check { display: flex; align-items: center; gap: 8px; font-size: 14px;
+  margin: 8px 0 0; cursor: pointer; }
+.rev-share { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.rev-ccard { border-left: 3px solid var(--gold, #c9a227); padding: 2px 0 2px 10px; margin-bottom: 12px; }
+.rev-chead { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.rev-bits { margin-left: auto; font-size: 13px; white-space: nowrap; }
+.rev-spoilertag { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px;
+  font-size: 12px; font-weight: 600; color: var(--accent); }
+.rev-spoilertag svg { width: 14px; height: 14px; }
+.rev-field { margin-top: 8px; }
+.rev-flabel { font-size: 11px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted); }
+.rev-field p { font-family: Georgia, 'Times New Roman', serif; font-size: 15px;
+  line-height: 1.45; margin: 2px 0 0; overflow-wrap: break-word; }
+.rev-blur { filter: blur(7px); user-select: none; pointer-events: none; }
+.rev-reveal { margin-top: 6px; }
+
 .portrait-full { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
 .portrait-bsec { margin-bottom: 10px; }
 .portrait-brow { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 13px; }
