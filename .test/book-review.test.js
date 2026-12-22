@@ -56,7 +56,8 @@ for (const [label, sql] of [['migration', mig], ['schema.sql', schema]]) {
     /on conflict \(owner_id, book_key\) do update/.test(proj) &&
     /raise exception 'empty review'/.test(proj) && /raise exception 'review too long'/.test(proj));
   const retr = (sql.split('function public.review_retract')[1] || '').split('$$;')[0];
-  ok(label + ': retract — a delete scoped to the caller + the server key, always ok',
+  ok(label + ': retract — advisory lock, a delete scoped to the caller + the server key, always ok',
+    /pg_advisory_xact_lock\(hashtextextended\('book_review:'/.test(retr) &&
     /delete from public\.book_reviews/.test(retr) &&
     /where owner_id = v_uid/.test(retr) &&
     /public\.marginalia_book_key\(v_row\.data, v_row\.isbn\)/.test(retr));
@@ -71,9 +72,12 @@ for (const [label, sql] of [['migration', mig], ['schema.sql', schema]]) {
     /public\.marginalia_num\(ab\.data, 'myRating'\)/.test(read) &&
     /public\.marginalia_num\(ab\.data -> 'ratings', 'spice'\)/.test(read) &&
     /limit 50/.test(read));
-  ok(label + ': every door is authenticated-only (revoke from public, grant to authenticated, nothing to anon)',
+  ok(label + ': every door is authenticated-only (revoke from public AND anon by name, grant to authenticated)',
     ['review_project(text, text, text, text, boolean)', 'review_retract(text)', 'circle_reviews_for_book(text)'].every(sig =>
       sql.includes('revoke all on function public.' + sig + ' from public;') &&
+      // Default privileges grant EXECUTE to anon per-role; only a revoke
+      // naming anon strips it — "no grant to anon" cannot detect that.
+      sql.includes('revoke all on function public.' + sig + ' from anon;') &&
       sql.includes('grant execute on function public.' + sig + ' to authenticated;')) &&
     !/grant execute on function public\.(review_project|review_retract|circle_reviews_for_book)[^\n]*anon/.test(sql));
 }

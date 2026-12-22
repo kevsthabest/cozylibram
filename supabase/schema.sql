@@ -3760,6 +3760,7 @@ begin
 end;
 $$;
 revoke all on function public.review_project(text, text, text, text, boolean) from public;
+revoke all on function public.review_project(text, text, text, text, boolean) from anon;
 grant execute on function public.review_project(text, text, text, text, boolean) to authenticated;
 
 -- Retract my review's projection for one of my own books (unshare,
@@ -3777,6 +3778,9 @@ declare
   v_row record;
 begin
   if v_uid is null then raise exception 'not signed in'; end if;
+  -- The same serialisation as review_project: a cross-device
+  -- project/retract race must not leave a retracted row standing.
+  perform pg_advisory_xact_lock(hashtextextended('book_review:' || v_uid::text, 0));
   select b.book_id, b.isbn, b.data into v_row
     from public.books b
    where b.user_id = v_uid and b.book_id = p_book_id;
@@ -3788,6 +3792,7 @@ begin
 end;
 $$;
 revoke all on function public.review_retract(text) from public;
+revoke all on function public.review_retract(text) from anon;
 grant execute on function public.review_retract(text) to authenticated;
 
 -- ---------- the read door (shelf-gate composed) ----------
@@ -3868,4 +3873,5 @@ begin
 end;
 $$;
 revoke all on function public.circle_reviews_for_book(text) from public;
+revoke all on function public.circle_reviews_for_book(text) from anon;
 grant execute on function public.circle_reviews_for_book(text) to authenticated;
