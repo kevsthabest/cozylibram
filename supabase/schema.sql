@@ -3657,3 +3657,215 @@ revoke all on function public.gift_dec(bytea, uuid) from public, anon, authentic
 -- ============================ pgsodium cleanup ============================
 drop table if exists public.gift_crypto;
 drop extension if exists pgsodium;
+
+-- v654 — Book reviews (mirror of supabase/migrations/v654_book_reviews.sql).
+-- The working copy of a review is the book record (books.data.review);
+-- this table is only the Circle share projection. Writes and reads go
+-- only through the review_project / review_retract /
+-- circle_reviews_for_book RPCs below.
+
+create table if not exists public.book_reviews (
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  book_key text not null,
+  book_id text not null,
+  loved text not null default '' check (char_length(loved) <= 2000),
+  didnt_land text not null default '' check (char_length(didnt_land) <= 2000),
+  who_for text not null default '' check (char_length(who_for) <= 2000),
+  spoiler boolean not null default false,
+  shared boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (owner_id, book_key)
+);
+create index if not exists book_reviews_key_idx
+  on public.book_reviews (book_key);
+
+alter table public.book_reviews enable row level security;
+
+-- Reads exist only through circle_reviews_for_book() and the admin
+-- policy below. Direct writes are revoked so no PostgREST path can
+-- bypass the projection door; SELECT stays granted but is row-gated
+-- by the lone admin policy — a non-admin's direct select returns
+-- zero rows.
+revoke insert, update, delete on public.book_reviews from authenticated;
+revoke all on public.book_reviews from anon;
+
+-- The Observatory's read (and the only SELECT policy on the table).
+drop policy if exists "admins read book reviews" on public.book_reviews;
+create policy "admins read book reviews" on public.book_reviews
+  for select
+  using (is_admin());
+
+-- (Deliberately NO other policies: review_project(),
+-- review_retract() and circle_reviews_for_book() are the only
+-- doors, and the read door composes the shelf gates.)
+
+-- ---------- the write door ----------
+
+-- Project my review of one of my own books into the share table.
+-- The client names its own book by id and sends the review it
+-- already saved locally; the server owns the key and the screen.
+-- Answers: 'ok', 'refused' (the screen — the share is refused, the
+-- private review is untouched). Validation failures raise honest
+-- errors — they are all facts about the CALLER's own book and
+-- review, never about anyone else.
+create or replace function public.review_project(p_book_id text, p_loved text, p_didnt_land text, p_who_for text, p_spoiler boolean)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_row record;
+  v_key text;
+  v_loved text := btrim(coalesce(p_loved, ''));
+  v_didnt text := btrim(coalesce(p_didnt_land, ''));
+  v_who text := btrim(coalesce(p_who_for, ''));
+begin
+  if v_uid is null then raise exception 'not signed in'; end if;
+  -- One author's writes are serialised (the v527 discipline).
+  perform pg_advisory_xact_lock(hashtextextended('book_review:' || v_uid::text, 0));
+  -- The book must be the author's own (the server owns the key).
+  select b.book_id, b.isbn, b.data into v_row
+    from public.books b
+   where b.user_id = v_uid and b.book_id = p_book_id;
+  if not found then raise exception 'no such book'; end if;
+  if btrim(coalesce(v_row.data ->> 'title', '')) = '' then raise exception 'no such book'; end if;
+
+  if char_length(v_loved) > 2000 or char_length(v_didnt) > 2000 or char_length(v_who) > 2000
+  then raise exception 'review too long'; end if;
+  if v_loved = '' and v_didnt = '' and v_who = '' then raise exception 'empty review'; end if;
+  -- The v550 slur screen ('bio' lane: whole-token), per field. A
+  -- hit refuses the share with a generic shape; the term is never
+  -- echoed back.
+  if (v_loved <> '' and public.handle_screen_hit(v_loved, 'bio') is not null)
+     or (v_didnt <> '' and public.handle_screen_hit(v_didnt, 'bio') is not null)
+     or (v_who <> '' and public.handle_screen_hit(v_who, 'bio') is not null)
+  then return 'refused'; end if;
+
+  v_key := public.marginalia_book_key(v_row.data, v_row.isbn);
+
+  insert into public.book_reviews (owner_id, book_key, book_id, loved, didnt_land, who_for, spoiler, shared)
+  values (v_uid, v_key, p_book_id, v_loved, v_didnt, v_who, coalesce(p_spoiler, false), true)
+  on conflict (owner_id, book_key) do update
+    set book_id = excluded.book_id,
+        loved = excluded.loved,
+        didnt_land = excluded.didnt_land,
+        who_for = excluded.who_for,
+        spoiler = excluded.spoiler,
+        shared = true,
+        updated_at = now();
+  return 'ok';
+end;
+$$;
+revoke all on function public.review_project(text, text, text, text, boolean) from public;
+grant execute on function public.review_project(text, text, text, text, boolean) to authenticated;
+
+-- Retract my review's projection for one of my own books (unshare,
+-- or the review was deleted). Always 'ok': whether a row existed is
+-- the caller's own business only. Retraction is a delete, not a
+-- flag — an unshared review leaves nothing in the share table.
+create or replace function public.review_retract(p_book_id text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_row record;
+begin
+  if v_uid is null then raise exception 'not signed in'; end if;
+  select b.book_id, b.isbn, b.data into v_row
+    from public.books b
+   where b.user_id = v_uid and b.book_id = p_book_id;
+  if not found then return 'ok'; end if;
+  delete from public.book_reviews
+   where owner_id = v_uid
+     and book_key = public.marginalia_book_key(v_row.data, v_row.isbn);
+  return 'ok';
+end;
+$$;
+revoke all on function public.review_retract(text) from public;
+grant execute on function public.review_retract(text) to authenticated;
+
+-- ---------- the read door (shelf-gate composed) ----------
+
+-- The shared reviews my Circle has left on one of MY books. The
+-- caller names their own copy; the server computes the key and
+-- composes the gates (see header). Returns a jsonb array of
+-- {author_id, handle, first_name, avatar_id, loved, didnt_land,
+-- who_for, spoiler, my_rating, spice, updated_at} newest first.
+-- Anything not returned does not exist as far as the payload is
+-- concerned: no count, no placeholder, no error shape
+-- distinguishing "reviews exist but are gated" from "no reviews".
+create or replace function public.circle_reviews_for_book(p_book_id text)
+returns jsonb
+language plpgsql
+security definer
+stable
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_row record;
+  v_key text;
+begin
+  if v_uid is null then raise exception 'not signed in'; end if;
+  select b.book_id, b.isbn, b.data into v_row
+    from public.books b
+   where b.user_id = v_uid and b.book_id = p_book_id;
+  if not found then raise exception 'no such book'; end if;
+  if btrim(coalesce(v_row.data ->> 'title', '')) = '' then raise exception 'no such book'; end if;
+
+  v_key := public.marginalia_book_key(v_row.data, v_row.isbn);
+
+  return coalesce((
+    select jsonb_agg(row_to_json(t) order by t.updated_at desc)
+    from (
+      select r.owner_id as author_id,
+             p.handle, p.first_name, p.avatar_id,
+             r.loved, r.didnt_land, r.who_for, r.spoiler, r.updated_at,
+             (select public.marginalia_num(ab.data, 'myRating')
+                from public.books ab
+               where ab.user_id = r.owner_id
+                 and public.marginalia_book_key(ab.data, ab.isbn) = v_key
+               order by (ab.data ->> 'status' = 'read') desc
+               limit 1) as my_rating,
+             (select public.marginalia_num(ab.data -> 'ratings', 'spice')
+                from public.books ab
+               where ab.user_id = r.owner_id
+                 and public.marginalia_book_key(ab.data, ab.isbn) = v_key
+               order by (ab.data ->> 'status' = 'read') desc
+               limit 1) as spice
+        from public.book_reviews r
+        join public.profiles p on p.user_id = r.owner_id
+       where r.book_key = v_key
+         and r.shared
+         and r.owner_id <> v_uid
+         -- The author's matched copy is visible to me through the
+         -- shelf gates (link + share_library + hidden_shelves +
+         -- blocks + the copy still exists), composed per copy like
+         -- the marginalia gate.
+         and exists (
+           select 1 from public.books ab
+            where ab.user_id = r.owner_id
+              and public.marginalia_book_key(ab.data, ab.isbn) = v_key
+              and public.circle_book_visible(r.owner_id, ab.data ->> 'status', ab.data ->> 'owned')
+         )
+         -- No block in either direction (belt over the link sever
+         -- + the visibility helper's own blocked branch).
+         and not exists (
+           select 1 from public.blocks bl
+            where (bl.blocker_id = v_uid and bl.blocked_id = r.owner_id)
+               or (bl.blocker_id = r.owner_id and bl.blocked_id = v_uid)
+         )
+       order by r.updated_at desc
+       limit 50
+    ) t
+  ), '[]'::jsonb);
+end;
+$$;
+revoke all on function public.circle_reviews_for_book(text) from public;
+grant execute on function public.circle_reviews_for_book(text) to authenticated;
