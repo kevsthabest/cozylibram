@@ -4442,63 +4442,130 @@ h2.section, h3.section { font-size: 20px; margin: 18px 0 6px; font-style: italic
 .rev-handle { color: var(--muted); font-size: 13px; }
 
 /* ---- The journal page (restyle 2026-12-22): the review's resting
-   state is a composed reading-journal page, not a form. Panels tint
-   from the ACTIVE theme's tokens (soft color-mix washes over the
-   card surface) so the page holds in every theme — no fixed pastel
-   hexes here; the fixed cream palette lives only on the exported
-   canvas card, which is a keepsake in the template's own colours.
-   Two decorative elements at most: the header and its heart. ---- */
-.rev-journal .rev-jhead, .rev-ccard .rev-jhead { text-align: center; font-size: 19px;
-  font-weight: 900; letter-spacing: .18em; text-transform: uppercase; color: var(--ink); }
-.rev-jdiv { text-align: center; color: var(--accent); line-height: 1; margin: 2px 0 10px; }
-.rev-jdiv svg { width: 15px; height: 15px; }
-.rev-jtop { display: flex; gap: 10px; margin-bottom: 10px; }
-.rev-jcover { flex: 0 0 104px; width: 104px; height: 156px; border-radius: 7px;
-  overflow: hidden; border: 1px solid var(--line); background: var(--card2); }
+   state is a composed reading-journal page styled after the cozy
+   stationery template — illustrated banner, tall cover spanning
+   Facts + Rating, fill-in notebook rules, glowing outlined stars
+   with sparkles, illustrated format ticks, centered fave-character
+   pill, and ruled prose with a corner sprig. Panels tint from the
+   ACTIVE theme's tokens via color-mix washes so the page holds in
+   all 23 themes; the fixed cream palette lives only on the exported
+   canvas card. ---- */
+.rev-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.rev-journal, .rev-ccard { padding: 14px 12px 14px; border-radius: 18px;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 26%, var(--line));
+  background: color-mix(in srgb, var(--card) 94%, var(--bg));
+  box-shadow: 0 6px 18px var(--shadow-c, rgba(0, 0, 0, .16)); }
+.rev-entry { text-align: center; padding: 16px 14px;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 22%, var(--line));
+  background: color-mix(in srgb, var(--accent) 5%, var(--card)); }
+.rev-entry-eyebrow { display: inline-block; font-size: 13px; font-weight: 800;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--ink);
+  padding: 3px 14px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.rev-entry-div { margin: 3px 0 8px; }
+.rev-entry-copy { margin: 0 0 12px; }
+.rev-entry .btn { min-height: 44px; padding: 0 18px; }
+.rev-jbanner { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.rev-journal .rev-jhead, .rev-ccard .rev-jhead { text-align: center;
+  font-family: 'Inter', system-ui, sans-serif; font-size: 17.5px; font-weight: 800;
+  letter-spacing: .09em; text-transform: uppercase; color: var(--ink);
+  padding: 3px 13px; border-radius: 999px; line-height: 1.25;
+  background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.rev-jbook-art { flex: 0 0 auto; width: 34px; height: 28px; color: var(--ink); opacity: .9; }
+.rev-jdiv { display: flex; justify-content: center; color: var(--ink); line-height: 1;
+  margin: 2px 0 11px; }
+.rev-jdiv svg { width: 132px; height: 16px; display: block; }
+.rev-jgrid-top { display: grid; grid-template-columns: clamp(104px, 35%, 146px) minmax(0, 1fr);
+  gap: 9px; margin-bottom: 9px; align-items: stretch; }
+.rev-jcover { width: 100%; height: 100%; min-height: 196px; border-radius: 11px;
+  overflow: hidden; border: 1.5px solid color-mix(in srgb, var(--ink) 30%, var(--line));
+  background: var(--card2); box-shadow: 0 4px 12px var(--shadow-c, rgba(0, 0, 0, .18));
+  display: flex; align-items: center; justify-content: center; }
 .rev-jcover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.rev-jcover svg { width: 34px; height: 34px; margin: 60px auto 0; display: block; color: var(--faint); }
-.rev-jpanel { border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px;
-  background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
-.rev-jfacts { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.75;
-  background: color-mix(in srgb, var(--accent) 9%, var(--card)); }
-.rev-jfact b { color: var(--ink); }
-.rev-jfact span { font-family: Georgia, 'Times New Roman', serif; font-style: italic;
-  font-size: 13.5px; color: var(--ink); overflow-wrap: break-word; }
-.rev-jlabel { font-size: 11px; font-weight: 700; letter-spacing: .08em;
+.rev-jcover svg { width: 34px; height: 34px; margin: 0; display: block; color: var(--faint); }
+.rev-jright { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.rev-jpanel { position: relative; border: 1.5px solid color-mix(in srgb, var(--ink) 28%, var(--line));
+  border-radius: 13px; padding: 9px 10px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+.rev-jfacts { flex: 1; min-width: 0; padding: 8px 10px 12px;
+  background: color-mix(in srgb, var(--accent) 13%, var(--card));
+  display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.rev-jfact { display: flex; align-items: baseline; gap: 4px; min-width: 0; line-height: 1.35; }
+.rev-jfact b { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: var(--muted); }
+.rev-jfact span { flex: 1; min-width: 0; font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic; font-weight: 600; font-size: 12.5px; color: var(--ink);
+  overflow-wrap: break-word; padding: 0 2px 1px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 26%, transparent); }
+.rev-jfacts-hearts { position: absolute; right: 5px; bottom: 4px; width: 28px; height: 22px;
+  color: var(--accent); opacity: .78; pointer-events: none; }
+.rev-jfacts-hearts svg { width: 100%; height: 100%; display: block; }
+.rev-jlabel { font-size: 10.5px; font-weight: 700; letter-spacing: .07em;
   text-transform: uppercase; color: var(--muted); }
-.rev-jrating { margin-bottom: 10px; background: color-mix(in srgb, var(--gold) 10%, var(--card)); }
-.rev-jstars { font-size: 30px; line-height: 1.2; letter-spacing: 3px; color: var(--gold); }
-.rev-jstars .off { color: var(--faint); opacity: .45; }
-.rev-jspice { font-size: 13px; margin-top: 2px; }
-.rev-jrow2 { display: flex; gap: 10px; margin-bottom: 10px; }
-.rev-jrow2 .rev-jpanel { flex: 1; min-width: 0; }
-.rev-jfmt-panel { background: color-mix(in srgb, var(--info) 9%, var(--card)); }
-.rev-jfmt-row { display: flex; justify-content: space-around; }
-.rev-jfmt { display: flex; flex-direction: column; align-items: center; gap: 3px;
-  font-size: 10px; font-weight: 700; letter-spacing: .04em; color: var(--muted); }
-.rev-jfmt svg { width: 20px; height: 20px; }
+.rev-jrating { padding: 7px 6px 8px;
+  background: color-mix(in srgb, var(--ok, var(--gold)) 11%, color-mix(in srgb, var(--gold) 12%, var(--card))); }
+.rev-jstars-wrap { display: flex; align-items: center; justify-content: center;
+  gap: 2px; margin-top: 3px; min-width: 0; }
+.rev-jsparkle { flex: 0 0 auto; width: 10px; height: 17px; color: var(--ink); opacity: .72; }
+.rev-jstars { display: inline-flex; align-items: center; gap: 1.5px; flex: 0 0 auto; }
+.rev-jstar { width: clamp(18px, 4.9vw, 26px); height: clamp(18px, 4.9vw, 26px); display: block; }
+.rev-jstar path { stroke: color-mix(in srgb, var(--ink) 80%, transparent);
+  stroke-width: 1.5; stroke-linejoin: round; }
+.rev-jstar.on { color: var(--gold);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--gold) 50%, transparent)); }
+.rev-jstar.on path { fill: currentColor; }
+.rev-jstar.off path { fill: color-mix(in srgb, var(--card) 88%, transparent); }
+.rev-jspice { text-align: center; font-size: 12px; margin-top: 3px; color: var(--ink); }
+.rev-jrow2 { display: grid; grid-template-columns: 1.16fr 1fr; gap: 8px; margin-bottom: 9px; }
+.rev-jrow2.rev-jrow2-solo { grid-template-columns: 1fr; }
+.rev-jrow2 .rev-jpanel { min-width: 0; }
+.rev-jfmt-panel { background: color-mix(in srgb, var(--info) 14%, var(--card));
+  padding: 9px 4px 10px; display: flex; align-items: center; }
+.rev-jfmt-row { display: flex; justify-content: space-around; align-items: flex-end;
+  width: 100%; gap: 2px; }
+.rev-jfmt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  gap: 3px; font-size: 8.5px; font-weight: 700; letter-spacing: .02em;
+  text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.rev-jfmt-ic { width: 28px; height: 22px; color: var(--ink); display: block; }
 .rev-jfmt.on { color: var(--ink); }
-.rev-jbox { width: 15px; height: 15px; border: 1.5px solid var(--faint); border-radius: 3px;
+.rev-jbox { width: 17px; height: 17px; border: 1.5px solid color-mix(in srgb, var(--ink) 62%, var(--faint));
+  border-radius: 3px; background: color-mix(in srgb, var(--card) 85%, transparent);
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 900; color: var(--danger); line-height: 1; }
-.rev-jfave { background: color-mix(in srgb, var(--accent-deep) 12%, var(--card)); }
-.rev-jfave-name { font-family: Georgia, 'Times New Roman', serif; font-style: italic;
-  font-size: 16.5px; color: var(--accent); overflow-wrap: break-word; margin-top: 2px; }
-.rev-jprose { background: var(--card); }
-.rev-jlines { font-family: Georgia, 'Times New Roman', serif; font-size: 15px;
-  line-height: 24px; margin-top: 4px;
-  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 23px,
-    color-mix(in srgb, var(--faint) 32%, transparent) 23px,
-    color-mix(in srgb, var(--faint) 32%, transparent) 24px); }
-.rev-jlines p { margin: 0 0 24px; overflow-wrap: break-word; }
+  font-size: 17px; font-weight: 900; color: var(--danger); line-height: 1; overflow: visible; }
+.rev-jfave { background: color-mix(in srgb, var(--accent-deep) 14%, var(--card));
+  display: flex; flex-direction: column; padding: 8px 6px 8px; }
+.rev-jfave .rev-jlabel { font-size: 10px; letter-spacing: .04em; white-space: nowrap; }
+.rev-jfave-pill { flex: 1; display: flex; align-items: center; justify-content: center;
+  gap: 4px; margin-top: 5px; padding: 6px 5px; border-radius: 10px;
+  background: color-mix(in srgb, var(--card) 72%, transparent); min-width: 0; }
+.rev-jfave-heart { flex: 0 0 auto; width: 10px; height: 9px; color: var(--ink); }
+.rev-jfave-name { font-family: 'Playfair Display', Georgia, serif; font-style: italic;
+  font-weight: 700; font-size: clamp(13px, 3.8vw, 16px); line-height: 1.18; color: var(--ink);
+  text-align: center; overflow-wrap: break-word; min-width: 0; }
+.rev-jprose { background: var(--card); padding: 10px 12px 12px; }
+.rev-jprose-head { display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 2px; }
+.rev-jsprig { flex: 0 0 auto; color: var(--ink); opacity: .7; }
+.rev-jsprig svg { width: 44px; height: 20px; display: block; }
+.rev-jlines { font-family: Georgia, 'Times New Roman', serif; font-size: 14.5px;
+  line-height: 26px; min-height: 130px; padding: 0 2px; color: var(--ink);
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 25px,
+    color-mix(in srgb, var(--faint) 34%, transparent) 25px,
+    color-mix(in srgb, var(--faint) 34%, transparent) 26px); }
+.rev-jlines p { margin: 0 0 26px; overflow-wrap: break-word; }
 .rev-jlines p:last-child { margin-bottom: 0; }
 .rev-jactions { display: flex; gap: 8px; margin-top: 12px; }
-.rev-ccard { margin-bottom: 14px; }
+.rev-jactions .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.rev-ccard { border-left: 3px solid var(--gold, #c9a227); margin-bottom: 14px; }
+.rev-ccard .rev-chead { margin-bottom: 8px; }
 .rev-ccard:last-child { margin-bottom: 2px; }
+@media (max-width: 340px) {
+  .rev-jrow2 { grid-template-columns: 1fr; }
+}
 /* The editor sheet: the form the card never shows. */
 .rev-sheet textarea, .rev-sheet input[type="text"] { width: 100%; }
 .rev-fmt-pick { display: flex; gap: 6px; }
-.rev-fmt-btn { flex: 1; padding: 8px 0; border-radius: 9px; border: 1px solid var(--line);
+.rev-fmt-btn { flex: 1; min-height: 44px; padding: 8px 0; border-radius: 9px; border: 1px solid var(--line);
   background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
 .rev-fmt-btn.active { background: color-mix(in srgb, var(--accent) 16%, var(--card));
   color: var(--ink); border-color: var(--accent); }

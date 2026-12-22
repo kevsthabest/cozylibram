@@ -282,29 +282,137 @@ export function reviewFacts(book) {
   };
 }
 
-/* Big template-style stars: filled in gold, the rest as outlines. */
+/* ---------- private inline journal illustrations (ARIA-hidden) ---------- */
+/* Module-private helpers only — never exported or bridged, so the module map
+ * census stays byte-identical. Zero pictographic emoji: everything is inline
+ * SVG inheriting theme CSS vars (icon-sweep compliant). */
+
+function revHeaderLeftSVG() {
+  return '<svg class="rev-jbook-art rev-jbook-left" viewBox="0 0 46 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M11 4.2c1.2-1.4 3.4-1.2 4 .5.6-1.7 2.8-1.9 4-.5 1.3 1.5-.1 4.1-4 6.5-3.9-2.4-5.3-5-4-6.5z" fill="var(--accent)" fill-opacity=".45" stroke="currentColor" stroke-width="1.4"/>' +
+    '<path d="M24.5 5.5l1.3-2.5M27.8 8.2l2.6-1.2M28.6 12l2.6.2" stroke-width="1.4"/>' +
+    '<path d="M6 21l23-3 10 5.5-23 3.5z" fill="var(--card2)"/>' +
+    '<path d="M6 21l0 7.5 10 5.5 0-7.5z" fill="color-mix(in srgb, var(--ok, var(--gold)) 36%, var(--card))"/>' +
+    '<path d="M16 27l23-3.5 0 7-23 3.5z" fill="var(--card)"/>' +
+    '<path d="M19 29.5l17-2.6" stroke-width="1.1" opacity=".55"/>' +
+    '</svg>';
+}
+
+function revHeaderRightSVG() {
+  return '<svg class="rev-jbook-art rev-jbook-right" viewBox="0 -3 48 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M5 29l24-3 13 5.5-24 3.5z" fill="var(--card2)"/>' +
+    '<path d="M5 29v5.5l13 5.5v-5.5z" fill="color-mix(in srgb, var(--gold) 45%, var(--card))"/>' +
+    '<path d="M18 35l24-3.5v5L18 40z" fill="var(--card)"/>' +
+    '<path d="M8 21.5l22-3 11 5-22 3z" fill="var(--card2)"/>' +
+    '<path d="M8 21.5v5.5l11 5v-5.5z" fill="color-mix(in srgb, var(--info) 42%, var(--card))"/>' +
+    '<path d="M19 26.5l22-3v5.5l-22 3z" fill="var(--card)"/>' +
+    '<path d="M11 13.5l20-3 10 4.5-20 3.2z" fill="var(--card2)"/>' +
+    '<path d="M11 13.5v5.5l10 4.7v-5.5z" fill="color-mix(in srgb, var(--accent) 42%, var(--card))"/>' +
+    '<path d="M21 18.2l20-3.2v5l-20 3.7z" fill="var(--card)"/>' +
+    '<path d="M23 5.5c.9-1.1 2.4-.9 2.9.4.5-1.3 2-1.5 2.9-.4 1 1.1-.1 3-2.9 4.7-2.8-1.7-3.9-3.6-2.9-4.7z" fill="var(--accent)" fill-opacity=".45" stroke-width="1.3"/>' +
+    '</svg>';
+}
+
+function revSwoopHeartSVG() {
+  return '<svg viewBox="0 0 180 22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M6 12c22 3.5 48 1 66-2.5" opacity=".45"/>' +
+    '<path d="M174 12c-22 3.5-48 1-66-2.5" opacity=".45"/>' +
+    '<path d="M90 17.5C84.2 13.6 82 9.5 84.3 6.6c1.6-2 4.3-1.4 5.7 1 1.4-2.4 4.1-3 5.7-1 2.3 2.9.1 7-5.7 10.9z" fill="var(--accent)" fill-opacity=".45" stroke="currentColor" stroke-width="1.6"/>' +
+    '</svg>';
+}
+
+function revSparklePairSVG() {
+  return '<svg class="rev-jsparkle" viewBox="0 0 18 28" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M11 2l1.1 4.2L16.3 7.3 12.1 8.4 11 12.6 9.9 8.4 5.7 7.3 9.9 6.2z" fill="var(--card)" fill-opacity=".8"/>' +
+    '<path d="M5.5 16l.85 3.15L9.5 20l-3.15.85L5.5 24l-.85-3.15L1.5 20l3.15-.85z" fill="var(--card)" fill-opacity=".8"/>' +
+    '</svg>';
+}
+
+function revCornerHeartsSVG() {
+  return '<svg viewBox="0 0 36 30" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M23 11.5c-2.5-1.8-3.6-3.7-2.6-5.2.8-1.1 2.2-.8 2.9.4.8-1.2 2.2-1.4 2.9-.3.9 1.5-.3 3.4-3.2 5.1z" fill="var(--accent)" fill-opacity=".6" stroke="none"/>' +
+    '<path d="M13 24c-3.4-2.3-4.9-4.7-3.6-6.7 1-1.5 2.9-1.1 3.9.6 1-1.6 2.9-1.9 3.9-.4 1.2 2-.4 4.4-4.2 6.5z" fill="var(--accent)" fill-opacity=".42" stroke="none"/>' +
+    '<path d="M28 24.5c-1.8-1.2-2.6-2.5-1.9-3.5.5-.8 1.6-.6 2.1.3.5-.8 1.6-1 2.1-.2.7 1-.2 2.3-2.3 3.4z" fill="var(--accent)" fill-opacity=".5" stroke="none"/>' +
+    '</svg>';
+}
+
+function revSmallHeartSVG() {
+  return '<svg class="rev-jfave-heart" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M9 14C3.6 10.6 1.8 7 3.7 4.3c1.3-1.8 3.8-1.4 5.3.8 1.5-2.2 4-2.6 5.3-.8 1.9 2.7.1 6.3-5.3 9.7z" fill="var(--accent)" fill-opacity=".48"/>' +
+    '</svg>';
+}
+
+function revSprigSVG() {
+  return '<svg viewBox="0 0 56 26" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M10 3l.8 2.8L13.6 6.6l-2.8.8L10 10.2l-.8-2.8-2.8-.8 2.8-.8z"/>' +
+    '<path d="M5 13l.55 1.9L7.4 15.5l-1.85.55L5 17.9l-.55-1.85L2.6 15.5l1.85-.6z"/>' +
+    '<path d="M24 23C30 16 39 10 51 5"/>' +
+    '<path d="M31 17c-2.6-3.2-2.2-6 .4-7.6 1.5 2.6 1.4 5.6-.4 7.6z" fill="var(--ok, var(--gold))" fill-opacity=".22"/>' +
+    '<path d="M37 12.5c-1.8-3.4-1.1-6.1 1.6-7.2 1.1 2.7.5 5.4-1.6 7.2z" fill="var(--ok, var(--gold))" fill-opacity=".22"/>' +
+    '<path d="M34 16.5c3.5-.6 6.1.3 7.3 2.8-2.7 1.3-5.4.8-7.3-2.8z" fill="var(--ok, var(--gold))" fill-opacity=".22"/>' +
+    '<path d="M41.5 11.2c3.2-.5 5.5.4 6.6 2.6-2.5 1.1-4.9.6-6.6-2.6z" fill="var(--ok, var(--gold))" fill-opacity=".22"/>' +
+    '</svg>';
+}
+
+function revFormatIconSVG(key) {
+  if (key === 'audio') {
+    return '<svg class="rev-jfmt-ic" viewBox="0 0 38 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M10.5 18v-4.5a8.5 8.5 0 0 1 17 0V18"/>' +
+      '<rect x="7.5" y="16" width="5.2" height="9.2" rx="2.4" fill="color-mix(in srgb, var(--ink) 18%, var(--card))"/>' +
+      '<rect x="25.3" y="16" width="5.2" height="9.2" rx="2.4" fill="color-mix(in srgb, var(--ink) 18%, var(--card))"/>' +
+      '<path d="M2 15.5l2.5 1M3 19.5h2M36 15.5l-2.5 1M35 19.5h-2" stroke-width="1.4" opacity=".7"/>' +
+      '</svg>';
+  }
+  if (key === 'physical') {
+    return '<svg class="rev-jfmt-ic" viewBox="0 0 38 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M10 6.5l13-3.5 6.5 21.5-13 3.5z" fill="color-mix(in srgb, var(--accent) 34%, var(--card))"/>' +
+      '<path d="M10 6.5l6.5 21.5-2.8.8c-1.8.4-2.8-.6-3.2-2L7.3 9c-.4-1.3.4-2.1 2.7-2.5z" fill="color-mix(in srgb, var(--accent) 55%, var(--card))"/>' +
+      '<path d="M15.8 25.3l12.2-3.3" stroke-width="1.3" opacity=".6"/>' +
+      '<path d="M14 27.6c4.2-1.2 8.4-2.4 13.8-3.5" stroke-width="1.4" opacity=".75"/>' +
+      '</svg>';
+  }
+  return '<svg class="rev-jfmt-ic" viewBox="0 0 38 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="10.5" y="2.5" width="17" height="25" rx="3" fill="var(--card2)"/>' +
+    '<rect x="13" y="5.5" width="12" height="17" rx="1.2" fill="var(--card)"/>' +
+    '<path d="M15.5 9.5h7M15.5 13h7M15.5 16.5h5" stroke-width="1.25" opacity=".45"/>' +
+    '<circle cx="19" cy="24.9" r=".9" fill="currentColor" stroke="none"/>' +
+    '<path d="M5 10l2.2 1.2M4.5 14.5h2.4M33 10l-2.2 1.2M33.5 14.5h-2.4" stroke-width="1.4" opacity=".7"/>' +
+    '</svg>';
+}
+
+/* Big template-style stars: accessible text fallback for screen readers &
+ * DOM pins, plus five crisp outlined SVG stars (filled in warm gold with a
+ * subtle glow; empty hollow with crisp ink outline). */
 export function reviewStarsHTML(rating) {
   const n = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
-  return '★'.repeat(n) + '<span class="off">' + '★'.repeat(5 - n) + '</span>';
+  const path = 'M14 2.4l3.48 7.05 7.78 1.13-5.63 5.49 1.33 7.75L14 20.16l-6.96 3.66 1.33-7.75-5.63-5.49 7.78-1.13z';
+  let svgs = '';
+  for (let i = 0; i < 5; i++) {
+    svgs += '<svg class="rev-jstar ' + (i < n ? 'on' : 'off') + '" viewBox="0 0 28 28" aria-hidden="true">' +
+      '<path d="' + path + '"/></svg>';
+  }
+  return '<span class="rev-sr">' + '★'.repeat(n) + '☆'.repeat(5 - n) + '</span>' + svgs;
 }
 
 /* The facts panel rows (Title / Author / Genre / Pages /
- * Published) — a row exists only when the book has the value. */
+ * Published) — a row exists only when the book has the value.
+ * Values sit on subtle fill-in notebook underlines with two tiny
+ * corner hearts tucked into the bottom right. */
 function reviewFactsHTML(f) {
   const row = (label, value) => value
     ? '<div class="rev-jfact"><b>' + label + ':</b> <span>' + esc(value) + '</span></div>' : '';
   return '<div class="rev-jpanel rev-jfacts">' +
     row('Title', f.title) + row('Author', f.authors) + row('Genre', f.genre) +
-    row('Pages', f.pages ? String(f.pages) : '') + row('Published', f.published) + '</div>';
+    row('Pages', f.pages ? String(f.pages) : '') + row('Published', f.published) +
+    '<div class="rev-jfacts-hearts" aria-hidden="true">' + revCornerHeartsSVG() + '</div></div>';
 }
 
-/* The format tick row: three boxes, the read format marked with
- * the template's red cross. */
+/* The format tick row: three illustrated boxes, the read format
+ * marked with the template's bold red cross. */
 function reviewFormatHTML(fmt) {
   const box = (key, label) => {
-    const meta = (typeof FORMAT_META !== 'undefined' && FORMAT_META[key]) || { ic: 'physical' };
     const on = fmt === key;
-    return '<div class="rev-jfmt' + (on ? ' on' : '') + '">' + icon(meta.ic) +
+    return '<div class="rev-jfmt' + (on ? ' on' : '') + '">' + revFormatIconSVG(key) +
       '<span>' + label + '</span>' +
       '<span class="rev-jbox">' + (on ? '✕' : '') + '</span></div>';
   };
@@ -316,9 +424,36 @@ function reviewFormatHTML(fmt) {
  * loved, then what didn't land, then who it's for as the closing
  * paragraph. No sub-labels: the journal page doesn't have any. */
 function reviewProseHTML(paragraphs, extraCls, label) {
-  return '<div class="rev-jpanel rev-jprose"><div class="rev-jlabel">' + (label || 'My review') + '</div>' +
+  return '<div class="rev-jpanel rev-jprose">' +
+    '<div class="rev-jprose-head"><div class="rev-jlabel">' + (label || 'My review') + ':</div>' +
+    '<span class="rev-jsprig" aria-hidden="true">' + revSprigSVG() + '</span></div>' +
     '<div class="rev-jlines' + (extraCls || '') + '">' +
     paragraphs.map(t => '<p>' + esc(t) + '</p>').join('') + '</div></div>';
+}
+
+/* Shared fave-character panel with inner highlight pill and flanking hearts. */
+function reviewFaveHTML(name) {
+  return '<div class="rev-jpanel rev-jfave"><div class="rev-jlabel">Fave character:</div>' +
+    '<div class="rev-jfave-pill">' + revSmallHeartSVG() +
+    '<span class="rev-jfave-name">' + esc(name) + '</span>' +
+    revSmallHeartSVG() + '</div></div>';
+}
+
+/* Shared header banner: illustrated book stacks + pill title + swoop heart. */
+function reviewHeaderHTML() {
+  return '<div class="rev-jbanner">' + revHeaderLeftSVG() +
+    '<div class="rev-jhead">Book review</div>' + revHeaderRightSVG() + '</div>' +
+    '<div class="rev-jdiv">' + revSwoopHeartSVG() + '</div>';
+}
+
+/* Shared rating panel: sparkles flanking 5 crisp SVG stars + optional spice. */
+function reviewRatingPanelHTML(rating, spice, label) {
+  return '<div class="rev-jpanel rev-jrating"><div class="rev-jlabel">' + label + ':</div>' +
+    '<div class="rev-jstars-wrap">' + revSparklePairSVG() +
+    '<div class="rev-jstars">' + reviewStarsHTML(rating) + '</div>' +
+    revSparklePairSVG() + '</div>' +
+    (spice > 0 ? '<div class="rev-jspice">' + '🌶️'.repeat(Math.min(5, Math.round(spice))) + ' spice</div>' : '') +
+    '</div>';
 }
 
 /* The owner's journal card: the review's resting state in the
@@ -330,18 +465,14 @@ export function reviewJournalHTML(book) {
   const fmt = reviewFormatOf(book);
   const paras = [r.loved, r.didntLand, r.whoFor].filter(Boolean);
   return '<div class="field m-card rev-journal">' +
-    '<div class="rev-jhead">Book review</div>' +
-    '<div class="rev-jdiv">' + icon('heart') + '</div>' +
-    '<div class="rev-jtop">' +
+    reviewHeaderHTML() +
+    '<div class="rev-jgrid-top">' +
     (typeof coverHTML === 'function' ? coverHTML(book, 'rev-jcover') : '') +
-    reviewFactsHTML(f) + '</div>' +
-    '<div class="rev-jpanel rev-jrating"><div class="rev-jlabel">My rating</div>' +
-    '<div class="rev-jstars">' + reviewStarsHTML(f.rating) + '</div>' +
-    (f.spice > 0 ? '<div class="rev-jspice">' + '🌶️'.repeat(Math.min(5, Math.round(f.spice))) + ' spice</div>' : '') +
-    '</div>' +
-    '<div class="rev-jrow2">' + reviewFormatHTML(fmt) +
-    (r.faveCharacter ? '<div class="rev-jpanel rev-jfave"><div class="rev-jlabel">Fave character</div>' +
-      '<div class="rev-jfave-name">' + esc(r.faveCharacter) + '</div></div>' : '') +
+    '<div class="rev-jright">' + reviewFactsHTML(f) +
+    reviewRatingPanelHTML(f.rating, f.spice, 'My rating') + '</div></div>' +
+    '<div class="rev-jrow2' + (r.faveCharacter ? '' : ' rev-jrow2-solo') + '">' +
+    reviewFormatHTML(fmt) +
+    (r.faveCharacter ? reviewFaveHTML(r.faveCharacter) : '') +
     '</div>' +
     (r.spoiler ? '<div class="rev-spoilertag">' + icon('warn') + ' Spoilers</div>' : '') +
     reviewProseHTML(paras, '') +
@@ -352,10 +483,12 @@ export function reviewJournalHTML(book) {
 }
 
 /* The no-review entry: a finished book without a review gets a
- * gentle way in, never a form. */
+ * warm mini-journal teaser, never a form. */
 export function reviewEntryHTML(book) {
-  return '<div class="field m-card rev-entry"><label>' + icon('star') + ' Your review</label>' +
-    '<p class="note" style="margin:2px 0 8px">Leave the journal page for this one — what you loved, what didn’t land, who it’s for.</p>' +
+  return '<div class="field m-card rev-entry">' +
+    '<div class="rev-entry-eyebrow">Book review</div>' +
+    '<div class="rev-jdiv rev-entry-div">' + revSwoopHeartSVG() + '</div>' +
+    '<p class="note rev-entry-copy">Leave the journal page for this one — what you loved, what didn’t land, who it’s for.</p>' +
     '<button class="btn sm" id="rev-write">Write your review</button></div>';
 }
 
@@ -568,17 +701,12 @@ export function circleReviewCardHTML(rv, revealed, book) {
   return '<div class="rev-ccard" data-rev-author="' + esc(rv.author_id || '') + '">' +
     '<div class="rev-chead">' + avatar + '<b>' + esc(name) + '</b>' +
     (rv.handle ? '<span class="rev-handle">@' + esc(rv.handle) + '</span>' : '') + '</div>' +
-    '<div class="rev-jhead">Book review</div>' +
-    '<div class="rev-jdiv">' + icon('heart') + '</div>' +
-    '<div class="rev-jtop">' +
+    reviewHeaderHTML() +
+    '<div class="rev-jgrid-top">' +
     (book && typeof coverHTML === 'function' ? coverHTML(book, 'rev-jcover') : '') +
-    reviewFactsHTML(f) + '</div>' +
-    '<div class="rev-jpanel rev-jrating"><div class="rev-jlabel">Their rating</div>' +
-    '<div class="rev-jstars">' + reviewStarsHTML(rating) + '</div>' +
-    (spice > 0 ? '<div class="rev-jspice">' + '🌶️'.repeat(Math.min(5, Math.round(spice))) + ' spice</div>' : '') +
-    '</div>' +
-    (rv.fave_character ? '<div class="rev-jpanel rev-jfave"><div class="rev-jlabel">Fave character</div>' +
-      '<div class="rev-jfave-name">' + esc(rv.fave_character) + '</div></div>' : '') +
+    '<div class="rev-jright">' + reviewFactsHTML(f) +
+    reviewRatingPanelHTML(rating, spice, 'Their rating') + '</div></div>' +
+    (rv.fave_character ? '<div class="rev-jrow2 rev-jrow2-solo">' + reviewFaveHTML(rv.fave_character) + '</div>' : '') +
     (rv.spoiler ? '<div class="rev-spoilertag">' + icon('warn') + ' Spoilers</div>' : '') +
     reviewProseHTML(paras, gated ? ' rev-blur' : '', 'Their review') +
     (rv.spoiler ? '<button class="taplink rev-reveal" data-rev-reveal="' + esc(rv.author_id || '') + '">' +
@@ -725,13 +853,196 @@ export function reviewEllipsize(text, max) {
   return (sp > max * 0.6 ? cut.slice(0, sp) : cut) + '…';
 }
 
-/* The export card redrawn as the journal template itself: cream
- * paper, pastel panels, big stars, the facts beside the cover,
- * format ticks, the fave name, and the review on ruled lines.
- * The palette is FIXED here on purpose — the export is a keepsake
- * artifact in the template's own colours, unlike the in-app page,
- * which tints from the reader's theme. Branding stays the shared
- * cardFooter (ADR-010), and the card stays anonymous. */
+/* Canvas vector helpers for the exported journal card (private). */
+function cvDrawHeart(x, cx, cy, size, fill, stroke, lw) {
+  x.save();
+  x.translate(cx, cy);
+  x.beginPath();
+  x.moveTo(0, size * 0.48);
+  x.bezierCurveTo(-size * 0.9, -size * 0.08, -size * 0.85, -size * 0.78, 0, -size * 0.25);
+  x.bezierCurveTo(size * 0.85, -size * 0.78, size * 0.9, -size * 0.08, 0, size * 0.48);
+  x.closePath();
+  if (fill) { x.fillStyle = fill; x.fill(); }
+  if (stroke) { x.strokeStyle = stroke; x.lineWidth = lw || 3; x.lineJoin = 'round'; x.stroke(); }
+  x.restore();
+}
+
+function cvDrawSparkle(x, cx, cy, r, fill, stroke, lw) {
+  x.save();
+  x.translate(cx, cy);
+  x.beginPath();
+  const ir = r * 0.26;
+  for (let i = 0; i < 8; i++) {
+    const rad = (i % 2 === 0) ? r : ir;
+    const a = (i * Math.PI) / 4 - Math.PI / 2;
+    if (i === 0) x.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    else x.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  }
+  x.closePath();
+  if (fill) { x.fillStyle = fill; x.fill(); }
+  if (stroke) { x.strokeStyle = stroke; x.lineWidth = lw || 2.5; x.lineJoin = 'round'; x.stroke(); }
+  x.restore();
+}
+
+function cvDrawStar(x, cx, cy, outerR, filled, borderColor) {
+  const innerR = outerR * 0.46;
+  x.save();
+  x.translate(cx, cy);
+  x.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rad = (i % 2 === 0) ? outerR : innerR;
+    const a = (i * Math.PI) / 5 - Math.PI / 2;
+    if (i === 0) x.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    else x.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  }
+  x.closePath();
+  if (filled) {
+    x.shadowColor = 'rgba(233, 161, 59, 0.55)';
+    x.shadowBlur = 18;
+    const g = x.createLinearGradient(0, -outerR, 0, outerR);
+    g.addColorStop(0, '#fff2a6');
+    g.addColorStop(0.55, '#ffd452');
+    g.addColorStop(1, '#e8a229');
+    x.fillStyle = g;
+    x.fill();
+    x.shadowBlur = 0;
+  } else {
+    x.fillStyle = '#fffdf8';
+    x.fill();
+  }
+  x.strokeStyle = borderColor;
+  x.lineWidth = 4;
+  x.lineJoin = 'round';
+  x.stroke();
+  x.restore();
+}
+
+function cvDrawBookStack(x, ox, oy, side, ink) {
+  x.save();
+  x.strokeStyle = ink;
+  x.lineWidth = 3.2;
+  x.lineJoin = 'round';
+  x.lineCap = 'round';
+  if (side === 'left') {
+    cvDrawHeart(x, ox + 26, oy + 12, 22, '#f2b8cf', ink, 2.8);
+    x.beginPath();
+    x.moveTo(ox + 58, oy + 12); x.lineTo(ox + 64, oy + 2);
+    x.moveTo(ox + 70, oy + 22); x.lineTo(ox + 80, oy + 16);
+    x.moveTo(ox + 72, oy + 36); x.lineTo(ox + 82, oy + 38);
+    x.stroke();
+    // Single cozy book
+    x.beginPath(); x.moveTo(ox, oy + 52); x.lineTo(ox + 66, oy + 43); x.lineTo(ox + 94, oy + 58); x.lineTo(ox + 28, oy + 68); x.closePath();
+    x.fillStyle = '#fff9ee'; x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(ox, oy + 52); x.lineTo(ox, oy + 72); x.lineTo(ox + 28, oy + 88); x.lineTo(ox + 28, oy + 68); x.closePath();
+    x.fillStyle = '#c8d6b8'; x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(ox + 28, oy + 68); x.lineTo(ox + 94, oy + 58); x.lineTo(ox + 94, oy + 78); x.lineTo(ox + 28, oy + 88); x.closePath();
+    x.fillStyle = '#fffdf8'; x.fill(); x.stroke();
+  } else {
+    const layers = [
+      { dx: 0, dy: 52, w: 68, h: 16, col: '#e8c48e' },
+      { dx: 8, dy: 31, w: 62, h: 16, col: '#c7d9ea' },
+      { dx: 16, dy: 10, w: 56, h: 16, col: '#eab9cc' },
+    ];
+    layers.forEach(l => {
+      const lx = ox + l.dx, ly = oy + l.dy;
+      x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx + l.w, ly - 8); x.lineTo(lx + l.w + 26, ly + 5); x.lineTo(lx + 26, ly + 13); x.closePath();
+      x.fillStyle = '#fff9ee'; x.fill(); x.stroke();
+      x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx, ly + l.h); x.lineTo(lx + 26, ly + l.h + 13); x.lineTo(lx + 26, ly + 13); x.closePath();
+      x.fillStyle = l.col; x.fill(); x.stroke();
+      x.beginPath(); x.moveTo(lx + 26, ly + 13); x.lineTo(lx + l.w + 26, ly + 5); x.lineTo(lx + l.w + 26, ly + l.h + 5); x.lineTo(lx + 26, ly + l.h + 13); x.closePath();
+      x.fillStyle = '#fffdf8'; x.fill(); x.stroke();
+    });
+    cvDrawHeart(x, ox + 58, oy + 2, 18, '#f2b8cf', ink, 2.5);
+  }
+  x.restore();
+}
+
+function cvDrawFormatIcon(x, key, cx, cy, ink) {
+  x.save();
+  x.translate(cx, cy);
+  x.strokeStyle = ink;
+  x.lineWidth = 3.8;
+  x.lineCap = 'round';
+  x.lineJoin = 'round';
+  if (key === 'audio') {
+    x.beginPath(); x.arc(0, -2, 22, Math.PI, 0, false); x.stroke();
+    x.fillStyle = '#6f666c';
+    cvRoundRect(x, -29, -4, 14, 24, 6); x.fill(); x.stroke();
+    cvRoundRect(x, 15, -4, 14, 24, 6); x.fill(); x.stroke();
+    x.lineWidth = 2.8;
+    x.beginPath();
+    x.moveTo(-40, -6); x.lineTo(-34, -3); x.moveTo(-40, 8); x.lineTo(-34, 8);
+    x.moveTo(40, -6); x.lineTo(34, -3); x.moveTo(40, 8); x.lineTo(34, 8);
+    x.stroke();
+  } else if (key === 'physical') {
+    x.rotate(-0.18);
+    x.fillStyle = '#e5a6b8';
+    cvRoundRect(x, -22, -26, 44, 52, 5); x.fill(); x.stroke();
+    x.fillStyle = '#d48299';
+    cvRoundRect(x, -22, -26, 11, 52, 4); x.fill(); x.stroke();
+    x.fillStyle = '#fffdf6';
+    x.fillRect(-19, 18, 39, 8); x.strokeRect(-19, 18, 39, 8);
+  } else {
+    x.fillStyle = '#c8c4bc';
+    cvRoundRect(x, -22, -28, 44, 56, 7); x.fill(); x.stroke();
+    x.fillStyle = '#fffdf8';
+    cvRoundRect(x, -16, -21, 32, 37, 2); x.fill(); x.stroke();
+    x.fillStyle = ink;
+    x.beginPath(); x.arc(0, 22, 2.2, 0, Math.PI * 2); x.fill();
+    x.lineWidth = 2.2; x.strokeStyle = 'rgba(47,34,27,0.35)';
+    x.beginPath();
+    x.moveTo(-10, -12); x.lineTo(10, -12);
+    x.moveTo(-10, -4); x.lineTo(10, -4);
+    x.moveTo(-10, 4); x.lineTo(4, 4);
+    x.stroke();
+    x.strokeStyle = ink; x.lineWidth = 2.8;
+    x.beginPath();
+    x.moveTo(-34, -10); x.lineTo(-28, -7); x.moveTo(-34, 4); x.lineTo(-28, 4);
+    x.moveTo(34, -10); x.lineTo(28, -7); x.moveTo(34, 4); x.lineTo(28, 4);
+    x.stroke();
+  }
+  x.restore();
+}
+
+function cvDrawSprig(x, ox, oy, ink) {
+  x.save();
+  x.translate(ox, oy);
+  x.strokeStyle = ink;
+  x.lineWidth = 2.8;
+  x.lineCap = 'round';
+  x.lineJoin = 'round';
+  cvDrawSparkle(x, 12, 16, 13, '#fffdf8', ink, 2.5);
+  cvDrawSparkle(x, 2, 34, 8, '#fffdf8', ink, 2.2);
+  x.beginPath();
+  x.moveTo(46, 48);
+  x.quadraticCurveTo(68, 28, 102, 10);
+  x.stroke();
+  const leaves = [
+    [60, 34, -0.9], [74, 24, -0.75], [88, 16, -0.6],
+    [66, 36, 0.25], [82, 26, 0.3],
+  ];
+  leaves.forEach(([lx, ly, ang]) => {
+    x.save();
+    x.translate(lx, ly);
+    x.rotate(ang);
+    x.beginPath();
+    x.moveTo(0, 0);
+    x.quadraticCurveTo(10, -10, 22, -2);
+    x.quadraticCurveTo(12, 8, 0, 0);
+    x.fillStyle = '#d3dfc2';
+    x.fill();
+    x.stroke();
+    x.restore();
+  });
+  x.restore();
+}
+
+/* The export card redrawn as the illustrated reading-journal template:
+ * cream paper, pastel panels with crisp ink outlines, tall cover beside
+ * stacked Facts (fill-in underlines) + glowing stars, illustrated format
+ * icons with bold red X, inner fave-character highlight pill, botanical
+ * sprig, and ruled review lines. Fixed keepsake palette; shared cardFooter
+ * (ADR-010); anonymous by decision. */
 export async function drawReviewCard(book) {
   const model = reviewCardModel(book);
   if (!model) return null;
@@ -740,158 +1051,202 @@ export async function drawReviewCard(book) {
   cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
   if (!x) return null;
-  const PAPER = '#fdf8ef', PANEL = '#fffdf6', LINE = '#e0d0b4', INK = '#33261d',
-    MUT = '#8a7360', GOLD = '#e9a13b', STAR_OFF = '#ddd0ae', ROSE = '#c2437e',
-    RED = '#d43a2f', PURPLE = '#7a4fd0';
-  const TINTS = { facts: '#fdeef4', rating: '#f2f5e1', format: '#e9effa', fave: '#f1eafd' };
-  const MX = 64, CW = W - MX * 2, BOTTOM = 1770;
+  const PAPER = '#fdf7eb', PANEL = '#fffdf8', BORDER = '#46352c', INK = '#2f221b',
+    MUT = '#7d6858', ROSE = '#d86c97', RED = '#d62f26', PURPLE = '#9152cf',
+    RULE = '#d8cbb4';
+  const TINTS = { facts: '#fae6ee', rating: '#eaf0dc', format: '#e5eef9', fave: '#efe5fa' };
+  const MX = 56, CW = W - MX * 2, GAP = 22, BOTTOM = 1776;
   const img = (typeof loadCoverImage === 'function') ? await loadCoverImage(book.cover) : null;
-  const panel = (px, py, pw, ph, fill) => {
+  const panel = (px, py, pw, ph, fill, r) => {
+    const rad = r || 28;
     x.fillStyle = fill;
-    cvRoundRect(x, px, py, pw, ph, 26); x.fill();
-    x.strokeStyle = LINE; x.lineWidth = 3;
-    cvRoundRect(x, px, py, pw, ph, 26); x.stroke();
+    cvRoundRect(x, px, py, pw, ph, rad); x.fill();
+    x.strokeStyle = BORDER; x.lineWidth = 3.5;
+    cvRoundRect(x, px, py, pw, ph, rad); x.stroke();
   };
   const paint = (withCover) => {
     x.fillStyle = PAPER; x.fillRect(0, 0, W, H);
+    /* Header: blush pill behind bold BOOK REVIEW, flanked by vector book
+     * stacks, over a curved swoop line + centered pink heart. */
+    x.save();
+    x.fillStyle = '#f8e2ea';
+    cvRoundRect(x, W / 2 - 332, 62, 664, 96, 48); x.fill();
+    x.restore();
     x.textAlign = 'center';
-    /* Header: the template's own words, one heart divider — the
-     * card's only ornaments. */
-    try { x.letterSpacing = '12px'; } catch (e) {}
-    x.fillStyle = INK; x.font = '900 78px system-ui, sans-serif';
-    x.fillText('BOOK REVIEW', W / 2, 128);
+    try { x.letterSpacing = '6px'; } catch (e) {}
+    x.fillStyle = INK; x.font = '900 74px Inter, system-ui, sans-serif';
+    x.fillText('BOOK REVIEW', W / 2, 136);
     try { x.letterSpacing = '0px'; } catch (e) {}
-    x.fillStyle = ROSE; x.font = '44px Georgia, serif';
-    x.fillText('♥', W / 2, 188);
-    let y = 226;
+    cvDrawBookStack(x, MX + 6, 62, 'left', BORDER);
+    cvDrawBookStack(x, W - MX - 112, 64, 'right', BORDER);
+    x.strokeStyle = 'rgba(70, 53, 44, 0.45)'; x.lineWidth = 3;
+    x.beginPath(); x.moveTo(W / 2 - 220, 192); x.quadraticCurveTo(W / 2 - 120, 200, W / 2 - 36, 188); x.stroke();
+    x.beginPath(); x.moveTo(W / 2 + 220, 192); x.quadraticCurveTo(W / 2 + 120, 200, W / 2 + 36, 188); x.stroke();
+    cvDrawHeart(x, W / 2, 191, 24, '#f2b8cf', BORDER, 3);
+    let y = 232;
     if (model.spoiler) {
       const label = '⚠ SPOILERS';
-      x.font = '600 32px system-ui, sans-serif';
-      const tw = x.measureText(label).width + 56;
-      x.fillStyle = 'rgba(194,67,126,.16)';
-      cvRoundRect(x, (W - tw) / 2, y - 34, tw, 52, 26); x.fill();
+      x.font = '700 30px Inter, system-ui, sans-serif';
+      const tw = x.measureText(label).width + 54;
+      x.fillStyle = 'rgba(216,108,151,.18)';
+      cvRoundRect(x, (W - tw) / 2, y - 30, tw, 48, 24); x.fill();
       x.fillStyle = ROSE;
       x.fillText(label, W / 2, y + 4);
-      y += 48;
+      y += 46;
     }
-    /* Cover + facts. The facts panel matches the cover's height;
-     * a value too wide for its row is ellipsized, never wrapped
-     * into the next row. */
-    const topY = y + 8, covW = 296, covH = 444;
+    /* Top 2-column grid: tall cover spans BOTH Facts + My Rating. */
+    const topY = y + 8, covW = 372, covH = 588;
+    const rx = MX + covW + GAP, rw = W - MX - rx;
     if (withCover && img) {
       x.save();
-      cvRoundRect(x, MX, topY, covW, covH, 16); x.clip();
+      x.shadowColor = 'rgba(47, 34, 27, 0.22)'; x.shadowBlur = 22; x.shadowOffsetY = 10;
+      x.fillStyle = PANEL;
+      cvRoundRect(x, MX, topY, covW, covH, 20); x.fill();
+      x.restore();
+      x.save();
+      cvRoundRect(x, MX, topY, covW, covH, 20); x.clip();
       const s = Math.max(covW / img.width, covH / img.height);
       const dw = img.width * s, dh = img.height * s;
       x.drawImage(img, MX - (dw - covW) / 2, topY - (dh - covH) / 2, dw, dh);
       x.restore();
-      x.strokeStyle = LINE; x.lineWidth = 3;
-      cvRoundRect(x, MX, topY, covW, covH, 16); x.stroke();
+      x.strokeStyle = BORDER; x.lineWidth = 3.5;
+      cvRoundRect(x, MX, topY, covW, covH, 20); x.stroke();
     } else {
-      panel(MX, topY, covW, covH, PANEL);
-      x.fillStyle = ROSE; x.font = '150px Georgia, serif';
-      x.fillText('❝', MX + covW / 2, topY + 250);
-      x.fillStyle = MUT; x.font = 'italic 30px Georgia, serif';
-      cvWrap(x, model.title, covW - 48).slice(0, 3).forEach((t, i) => x.fillText(t, MX + covW / 2, topY + 310 + i * 40));
+      panel(MX, topY, covW, covH, PANEL, 20);
+      x.fillStyle = ROSE; x.font = '150px "Playfair Display", Georgia, serif';
+      x.fillText('❝', MX + covW / 2, topY + 280);
+      x.fillStyle = MUT; x.font = 'italic 32px "Playfair Display", Georgia, serif';
+      cvWrap(x, model.title, covW - 56).slice(0, 3).forEach((t, i) => x.fillText(t, MX + covW / 2, topY + 350 + i * 44));
     }
-    const fx = MX + covW + 24, fw = W - MX - fx;
-    panel(fx, topY, fw, covH, TINTS.facts);
+    /* Right top: Facts panel with fill-in underlines + corner hearts. */
+    const factsH = 376;
+    panel(rx, topY, rw, factsH, TINTS.facts);
     const facts = [['Title', model.title], ['Author', model.authors], ['Genre', model.genre],
       ['Pages', model.pages ? String(model.pages) : ''], ['Published', model.published]].filter(r => r[1]);
     x.textAlign = 'left';
-    let fy = topY + 66;
+    let fy = topY + 64;
+    const rowStep = facts.length >= 5 ? 68 : 74;
     for (const [label, value] of facts) {
-      x.fillStyle = INK; x.font = '700 31px system-ui, sans-serif';
+      x.fillStyle = INK; x.font = '600 28px Inter, system-ui, sans-serif';
       const lw = x.measureText(label + ':').width;
-      x.fillText(label + ':', fx + 28, fy);
-      x.font = 'italic 38px Georgia, serif';
-      const avail = fw - 56 - lw - 14;
+      x.fillText(label + ':', rx + 26, fy);
+      const vx = rx + 38 + lw, vr = rx + rw - 26;
+      x.strokeStyle = 'rgba(70, 53, 44, 0.35)'; x.lineWidth = 2.2;
+      x.beginPath(); x.moveTo(vx, fy + 8); x.lineTo(vr, fy + 8); x.stroke();
+      x.font = 'italic 600 32px "Playfair Display", Georgia, serif';
+      const avail = vr - vx - 6;
       let v = value;
       while (v.length > 4 && x.measureText(v).width > avail) v = reviewEllipsize(v, v.length - 4);
-      x.fillText(v, fx + 42 + lw, fy);
-      fy += 76;
+      x.fillText(v, vx + 4, fy);
+      fy += rowStep;
     }
-    y = topY + covH + 24;
-    /* Rating panel: big stars, spice at the right. */
-    panel(MX, y, CW, 158, TINTS.rating);
-    x.fillStyle = INK; x.font = '700 30px system-ui, sans-serif';
-    x.fillText('MY RATING', MX + 28, y + 52);
+    cvDrawHeart(x, rx + rw - 38, topY + factsH - 54, 15, 'rgba(216,108,151,0.55)', null, 0);
+    cvDrawHeart(x, rx + rw - 66, topY + factsH - 28, 21, 'rgba(216,108,151,0.4)', null, 0);
+    /* Right bottom: My Rating panel with glowing vector stars + sparkles. */
+    const rateY = topY + factsH + GAP, rateH = covH - factsH - GAP;
+    panel(rx, rateY, rw, rateH, TINTS.rating);
+    x.fillStyle = INK; x.font = '700 26px Inter, system-ui, sans-serif';
+    x.fillText('MY RATING:', rx + 26, rateY + 46);
     const n = Math.max(0, Math.min(5, Math.round(model.rating)));
-    x.font = '88px system-ui, sans-serif';
-    x.fillStyle = GOLD;
-    x.fillText('★'.repeat(n), MX + 28, y + 138);
-    const starW = x.measureText('★'.repeat(n)).width;
-    x.fillStyle = STAR_OFF;
-    x.fillText('☆'.repeat(5 - n), MX + 28 + starW, y + 138);
+    const starY = model.spice > 0 ? rateY + 100 : rateY + 114;
+    const starR = 32, starStep = 78;
+    const firstStarX = rx + rw / 2 - starStep * 2;
+    for (let i = 0; i < 5; i++) {
+      cvDrawStar(x, firstStarX + i * starStep, starY, starR, i < n, BORDER);
+    }
+    cvDrawSparkle(x, rx + 50, starY - 12, 13, '#fffdf8', BORDER, 2.2);
+    cvDrawSparkle(x, rx + 34, starY + 20, 9, '#fffdf8', BORDER, 2);
+    cvDrawSparkle(x, rx + rw - 50, starY - 12, 13, '#fffdf8', BORDER, 2.2);
+    cvDrawSparkle(x, rx + rw - 34, starY + 20, 9, '#fffdf8', BORDER, 2);
     if (model.spice > 0) {
-      x.font = '52px system-ui, sans-serif';
-      x.textAlign = 'right';
-      x.fillText('🌶️'.repeat(Math.min(5, Math.round(model.spice))), W - MX - 28, y + 132);
+      x.textAlign = 'center';
+      x.font = '32px system-ui, sans-serif';
+      x.fillText('🌶️'.repeat(Math.min(5, Math.round(model.spice))), rx + rw / 2, rateY + rateH - 22);
       x.textAlign = 'left';
     }
-    y += 158 + 24;
-    /* Format ticks + fave character share a row; without a fave
-     * name the format panel takes the whole width. */
-    const rowH = 176;
-    const fmtW = model.faveCharacter ? 556 : CW;
+    y = topY + covH + GAP;
+    /* Row 2: Illustrated format ticks + centered fave-character pill. */
+    const rowH = 218;
+    const fmtW = model.faveCharacter ? 532 : CW;
     panel(MX, y, fmtW, rowH, TINTS.format);
-    const cells = [['audio', '🎧', 'AUDIO'], ['physical', '📖', 'PHYSICAL'], ['ebook', '📱', 'EBOOK']];
+    const cells = [['audio', 'AUDIO'], ['physical', 'PHYSICAL'], ['ebook', 'EBOOK']];
     const cellW = fmtW / 3;
-    cells.forEach(([key, glyph, label], i) => {
+    cells.forEach(([key, label], i) => {
       const cx = MX + cellW * i + cellW / 2;
+      cvDrawFormatIcon(x, key, cx, y + 66, BORDER);
       x.textAlign = 'center';
-      x.font = '46px system-ui, sans-serif';
-      x.fillText(glyph, cx, y + 62);
-      x.fillStyle = INK; x.font = '700 25px system-ui, sans-serif';
-      x.fillText(label, cx, y + 102);
-      x.strokeStyle = MUT; x.lineWidth = 3;
-      x.strokeRect(cx - 21, y + 118, 42, 42);
+      x.fillStyle = INK; x.font = '700 22px Inter, system-ui, sans-serif';
+      x.fillText(label, cx, y + 128);
+      x.fillStyle = '#fffdf8';
+      x.fillRect(cx - 21, y + 144, 42, 42);
+      x.strokeStyle = BORDER; x.lineWidth = 3.2;
+      x.strokeRect(cx - 21, y + 144, 42, 42);
       if (model.format === key) {
-        x.fillStyle = RED; x.font = '900 54px system-ui, sans-serif';
-        x.fillText('✕', cx, y + 158);
+        x.save();
+        x.strokeStyle = RED; x.lineWidth = 8.5; x.lineCap = 'round';
+        x.beginPath();
+        x.moveTo(cx - 20, y + 144); x.lineTo(cx + 22, y + 188);
+        x.moveTo(cx + 22, y + 144); x.lineTo(cx - 20, y + 188);
+        x.stroke();
+        x.restore();
       }
     });
     x.textAlign = 'left';
     if (model.faveCharacter) {
-      const px = MX + fmtW + 24, pw = W - MX - px;
+      const px = MX + fmtW + GAP, pw = W - MX - px;
       panel(px, y, pw, rowH, TINTS.fave);
-      x.fillStyle = INK; x.font = '700 28px system-ui, sans-serif';
-      x.fillText('FAVE CHARACTER', px + 28, y + 54);
-      x.fillStyle = PURPLE; x.font = 'italic 52px Georgia, serif';
-      let fv = model.faveCharacter;
-      while (fv.length > 4 && x.measureText(fv).width > pw - 56) fv = reviewEllipsize(fv, fv.length - 4);
-      x.fillText(fv, px + 28, y + 128);
+      x.fillStyle = INK; x.font = '700 25px Inter, system-ui, sans-serif';
+      x.fillText('FAVE CHARACTER:', px + 26, y + 48);
+      // Inner cream highlight pill with flanking pink hearts
+      const pillX = px + 22, pillY = y + 68, pillW = pw - 44, pillH = rowH - 92;
+      x.fillStyle = 'rgba(255, 253, 248, 0.78)';
+      cvRoundRect(x, pillX, pillY, pillW, pillH, 20); x.fill();
+      cvDrawHeart(x, pillX + 26, pillY + pillH / 2, 20, '#f2b8cf', BORDER, 2.5);
+      cvDrawHeart(x, pillX + pillW - 26, pillY + pillH / 2, 20, '#f2b8cf', BORDER, 2.5);
+      x.textAlign = 'center';
+      x.fillStyle = PURPLE;
+      const maxNameW = pillW - 92;
+      let fvSize = 46;
+      x.font = 'italic 700 ' + fvSize + 'px "Playfair Display", Georgia, serif';
+      let fLines = cvWrap(x, model.faveCharacter, maxNameW);
+      if (fLines.length > 2) {
+        fvSize = 36;
+        x.font = 'italic 700 ' + fvSize + 'px "Playfair Display", Georgia, serif';
+        fLines = cvWrap(x, model.faveCharacter, maxNameW).slice(0, 2);
+      }
+      const lineStep = fvSize * 1.16;
+      const baseY = pillY + pillH / 2 + fvSize * 0.32 - ((fLines.length - 1) * lineStep) / 2;
+      fLines.forEach((ln, idx) => x.fillText(idx === 1 && cvWrap(x, model.faveCharacter, maxNameW).length > 2 ? reviewEllipsize(ln, ln.length - 1) : ln, pillX + pillW / 2, baseY + idx * lineStep));
+      x.textAlign = 'left';
     }
-    y += rowH + 24;
-    /* The review itself, on ruled lines. Baselines sit ON the
-     * rules, like handwriting; paragraphs breathe one blank
-     * line; whatever cannot fit ends ellipsized — the panel
-     * never grows into the footer. */
+    y += rowH + GAP;
+    /* The review itself, on crisp ruled notebook lines with corner sprig. */
     panel(MX, y, CW, BOTTOM - y, PANEL);
-    x.fillStyle = INK; x.font = '700 30px system-ui, sans-serif';
-    x.fillText('MY REVIEW', MX + 28, y + 54);
-    const LINE_H = 58;
-    const firstRule = y + 108;
-    x.strokeStyle = '#e6dcc4'; x.lineWidth = 2;
-    for (let ry = firstRule; ry < BOTTOM - 24; ry += LINE_H) {
+    x.fillStyle = INK; x.font = '700 28px Inter, system-ui, sans-serif';
+    x.fillText('MY REVIEW:', MX + 28, y + 52);
+    cvDrawSprig(x, W - MX - 140, y + 10, BORDER);
+    const LINE_H = 56;
+    const firstRule = y + 106;
+    x.strokeStyle = RULE; x.lineWidth = 2;
+    for (let ry = firstRule; ry < BOTTOM - 26; ry += LINE_H) {
       x.beginPath(); x.moveTo(MX + 28, ry); x.lineTo(W - MX - 28, ry); x.stroke();
     }
-    x.fillStyle = INK; x.font = '42px Georgia, serif';
-    let ly = firstRule;
+    x.fillStyle = INK; x.font = '40px Georgia, serif';
+    let ly = firstRule - 10;
     const paras = reviewCardParagraphs(model);
     for (let pi = 0; pi < paras.length; pi++) {
-      if (pi > 0) ly += LINE_H; // the blank line between paragraphs
+      if (pi > 0) ly += LINE_H; // one blank notebook line between paragraphs
       const lines = cvWrap(x, paras[pi], CW - 56);
       for (let li = 0; li < lines.length; li++) {
-        if (ly > BOTTOM - 24) break;
+        if (ly > BOTTOM - 26) break;
         let t = lines[li];
-        const isLastFittable = ly + LINE_H > BOTTOM - 24;
+        const isLastFittable = ly + LINE_H > BOTTOM - 26;
         if ((li < lines.length - 1 || pi < paras.length - 1) && isLastFittable) t = reviewEllipsize(t, 44);
         x.fillText(t, MX + 28, ly);
         ly += LINE_H;
         if (isLastFittable) break;
       }
-      if (ly > BOTTOM - 24) break;
+      if (ly > BOTTOM - 26) break;
     }
     cardFooter(x, W, { color: MUT });
   };
