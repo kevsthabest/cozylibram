@@ -75,10 +75,10 @@ if (generated !== null) {
   // regenerate-then-update discipline that governs moving them.
   ok('96 files publish on window through bridges (ADR-013 controls)',
     summaryCount('Files with bridge publications') === 96);
-  ok('1,881 distinct bridge publications (ADR-013 controls)',
-    summaryCount('Bridge publications (distinct)') === 1881);
-  ok('publication split is 1,861 value + 20 accessor',
-    summaryCount('— value-published') === 1861 && summaryCount('— accessor-published') === 20);
+  ok('1,889 distinct bridge publications (ADR-013 controls)',
+    summaryCount('Bridge publications (distinct)') === 1889);
+  ok('publication split is 1,869 value + 20 accessor',
+    summaryCount('— value-published') === 1869 && summaryCount('— accessor-published') === 20);
 
   // Structure: one table row per js file in the tree, so a file can
   // never be silently absent from the map.
