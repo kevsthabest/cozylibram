@@ -3659,8 +3659,11 @@ drop table if exists public.gift_crypto;
 drop extension if exists pgsodium;
 
 -- v654 — Book reviews (mirror of supabase/migrations/v654_book_reviews.sql,
--- with the v655 extension folded in: fave_character + the six-arg
--- review_project — exactly one signature stands, as in production).
+-- with the v655 and v656 extensions folded in: fave_character, the
+-- single review_text (the three prompt fields collapsed into one —
+-- v656 backfilled them paragraph-joined, then dropped them), and
+-- the four-arg review_project — exactly one signature stands, as
+-- in production).
 -- The working copy of a review is the book record (books.data.review);
 -- this table is only the Circle share projection. Writes and reads go
 -- only through the review_project / review_retract /
@@ -3670,9 +3673,7 @@ create table if not exists public.book_reviews (
   owner_id uuid not null references auth.users (id) on delete cascade,
   book_key text not null,
   book_id text not null,
-  loved text not null default '' check (char_length(loved) <= 2000),
-  didnt_land text not null default '' check (char_length(didnt_land) <= 2000),
-  who_for text not null default '' check (char_length(who_for) <= 2000),
+  review_text text not null default '' check (char_length(review_text) <= 6000),
   spoiler boolean not null default false,
   shared boolean not null default true,
   fave_character text not null default '' check (char_length(fave_character) <= 200),
@@ -3712,7 +3713,7 @@ create policy "admins read book reviews" on public.book_reviews
 -- private review is untouched). Validation failures raise honest
 -- errors — they are all facts about the CALLER's own book and
 -- review, never about anyone else.
-create or replace function public.review_project(p_book_id text, p_loved text, p_didnt_land text, p_who_for text, p_spoiler boolean, p_fave text)
+create or replace function public.review_project(p_book_id text, p_text text, p_spoiler boolean, p_fave text)
 returns text
 language plpgsql
 security definer
@@ -3722,9 +3723,7 @@ declare
   v_uid uuid := auth.uid();
   v_row record;
   v_key text;
-  v_loved text := btrim(coalesce(p_loved, ''));
-  v_didnt text := btrim(coalesce(p_didnt_land, ''));
-  v_who text := btrim(coalesce(p_who_for, ''));
+  v_text text := btrim(coalesce(p_text, ''));
   v_fave text := btrim(coalesce(p_fave, ''));
 begin
   if v_uid is null then raise exception 'not signed in'; end if;
@@ -3737,28 +3736,23 @@ begin
   if not found then raise exception 'no such book'; end if;
   if btrim(coalesce(v_row.data ->> 'title', '')) = '' then raise exception 'no such book'; end if;
 
-  if char_length(v_loved) > 2000 or char_length(v_didnt) > 2000 or char_length(v_who) > 2000
-     or char_length(v_fave) > 200
+  if char_length(v_text) > 6000 or char_length(v_fave) > 200
   then raise exception 'review too long'; end if;
-  if v_loved = '' and v_didnt = '' and v_who = '' then raise exception 'empty review'; end if;
-  -- The v550 slur screen ('bio' lane: whole-token), per field. A
-  -- hit refuses the share with a generic shape; the term is never
-  -- echoed back.
-  if (v_loved <> '' and public.handle_screen_hit(v_loved, 'bio') is not null)
-     or (v_didnt <> '' and public.handle_screen_hit(v_didnt, 'bio') is not null)
-     or (v_who <> '' and public.handle_screen_hit(v_who, 'bio') is not null)
+  if v_text = '' then raise exception 'empty review'; end if;
+  -- The v550 slur screen ('bio' lane: whole-token) on the text
+  -- and the fave name. A hit refuses the share with a generic
+  -- shape; the term is never echoed back.
+  if (v_text <> '' and public.handle_screen_hit(v_text, 'bio') is not null)
      or (v_fave <> '' and public.handle_screen_hit(v_fave, 'bio') is not null)
   then return 'refused'; end if;
 
   v_key := public.marginalia_book_key(v_row.data, v_row.isbn);
 
-  insert into public.book_reviews (owner_id, book_key, book_id, loved, didnt_land, who_for, spoiler, shared, fave_character)
-  values (v_uid, v_key, p_book_id, v_loved, v_didnt, v_who, coalesce(p_spoiler, false), true, v_fave)
+  insert into public.book_reviews (owner_id, book_key, book_id, review_text, spoiler, shared, fave_character)
+  values (v_uid, v_key, p_book_id, v_text, coalesce(p_spoiler, false), true, v_fave)
   on conflict (owner_id, book_key) do update
     set book_id = excluded.book_id,
-        loved = excluded.loved,
-        didnt_land = excluded.didnt_land,
-        who_for = excluded.who_for,
+        review_text = excluded.review_text,
         spoiler = excluded.spoiler,
         shared = true,
         fave_character = excluded.fave_character,
@@ -3766,9 +3760,9 @@ begin
   return 'ok';
 end;
 $$;
-revoke all on function public.review_project(text, text, text, text, boolean, text) from public;
-revoke all on function public.review_project(text, text, text, text, boolean, text) from anon;
-grant execute on function public.review_project(text, text, text, text, boolean, text) to authenticated;
+revoke all on function public.review_project(text, text, boolean, text) from public;
+revoke all on function public.review_project(text, text, boolean, text) from anon;
+grant execute on function public.review_project(text, text, boolean, text) to authenticated;
 
 -- Retract my review's projection for one of my own books (unshare,
 -- or the review was deleted). Always 'ok': whether a row existed is
@@ -3807,8 +3801,8 @@ grant execute on function public.review_retract(text) to authenticated;
 -- The shared reviews my Circle has left on one of MY books. The
 -- caller names their own copy; the server computes the key and
 -- composes the gates (see header). Returns a jsonb array of
--- {author_id, handle, first_name, avatar_id, loved, didnt_land,
--- who_for, spoiler, fave_character, my_rating, spice, updated_at} newest first.
+-- {author_id, handle, first_name, avatar_id, review_text,
+-- spoiler, fave_character, my_rating, spice, updated_at} newest first.
 -- Anything not returned does not exist as far as the payload is
 -- concerned: no count, no placeholder, no error shape
 -- distinguishing "reviews exist but are gated" from "no reviews".
@@ -3838,7 +3832,7 @@ begin
     from (
       select r.owner_id as author_id,
              p.handle, p.first_name, p.avatar_id,
-             r.loved, r.didnt_land, r.who_for, r.spoiler, r.fave_character, r.updated_at,
+             r.review_text, r.spoiler, r.fave_character, r.updated_at,
              (select public.marginalia_num(ab.data, 'myRating')
                 from public.books ab
                where ab.user_id = r.owner_id
