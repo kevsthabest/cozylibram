@@ -157,3 +157,66 @@ stands unchanged.
 - Version v653. Gates as round 1: Advisor PASS on v655 before
   merge, the User's word for the apply, pair re-verification
   after.
+
+## Round-3 addendum (2026-12-22)
+
+Round 2 shipped (PR #431, app v653, migration v655 applied and
+pair-verified). The User then exported a card, compared it with
+the editor, and ruled: the card renders everything as one MY
+REVIEW prose block — "Who it's for" just gets folded in — so the
+separate prompts go away; "just have the review section." The
+filling-out UI must line up with the card. This addendum records
+what round 3 changes; everything above that it does not mention
+stands unchanged.
+
+- **One review text.** The three prompt fields collapse into a
+  single `text` on the review record. The editor has ONE textarea
+  for it. Reviews written under the prompts fold in on read:
+  the effective text is the legacy fields paragraph-joined in
+  order (loved, didn't land, who for — empties skipped), which is
+  exactly how the journal page and the export card always printed
+  them, so existing reviews display and export identically. On
+  save, the single text is authoritative and the legacy fields
+  are cleared from the local record. Existence keys on the text.
+  The finish offer and the modal entry no longer enumerate the
+  old prompts — one inviting line about leaving your review.
+- **The editor sheet is the journal page.** Same fields, same
+  order, same presentation as the card: the facts panel
+  (read-only, from the book), the MY RATING panel with the book's
+  stars as the card prints them, the format tick row (Audio /
+  Physical / Ebook, single-select), the Fave Character panel as
+  the name input, and the ruled MY REVIEW panel holding the one
+  textarea — then the spoiler and Share-to-Circle toggles as
+  before. (The stars are display-only in the sheet: the rating
+  write belongs to the Details tab's draft/autosave, and the
+  sheet does not fork that path.)
+- **Every review field renders from the theme.** The old sheet's
+  bare inputs never took the app's themed control styling and
+  rendered native white in every theme; the fave input now
+  carries the app's `.text-input` class, the review textarea is
+  transparent over the themed ruled panel with ink-colored text,
+  and the checkboxes take the theme accent.
+- **The export card wears the active theme.** The fixed cream
+  journal palette is retired (the User's direction): at export
+  time the card's palette is built from the live theme tokens —
+  page background, panel tints mixed over the card token, ink,
+  accent, ruled lines from the ink at low alpha — so the keepsake
+  matches the app the reader is looking at. Layout and the
+  shared ADR-010 footer are unchanged; legibility rides on the
+  theme's own ink-on-surface pairings, which the theme contrast
+  gate already holds.
+- **Migration v656** collapses the projection: `book_reviews`
+  gains `review_text` (6000-char CHECK — the three fields'
+  combined ceiling), backfilled from the three columns
+  (paragraph-join, empties skipped) BEFORE they are dropped;
+  `review_project` is replaced by a four-arg door
+  `(p_book_id, p_text, p_spoiler, p_fave)` — the six-arg
+  signature dropped first, never left as an overload — with the
+  same 'bio'-lane screen on the text and the fave name;
+  `circle_reviews_for_book` returns `review_text` instead of the
+  three fields, gates byte-identical otherwise. Revokes name
+  PUBLIC and ANON explicitly, as always. Pre-v656 the client
+  fails quiet exactly as in the previous rounds.
+- Version v655. Gates as round 1: Advisor PASS on v656 before
+  merge, the User's word for the apply, pair re-verification
+  after.

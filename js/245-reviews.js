@@ -1,8 +1,8 @@
 'use strict';
 
 /* ---------------- Book reviews (spec: docs/book-review-spec.md) ----
- * A finished book's structured verdict: what I loved, what didn't
- * land, who it's for — plus an author-set spoiler flag. The shape:
+ * A finished book's verdict: ONE review text — plus an author-set
+ * spoiler flag and a fave character. The shape:
  *
  * - THE WORKING COPY IS THE BOOK RECORD. The review lives on the
  *   book object (book.review) and roams with ordinary book sync,
@@ -33,16 +33,28 @@
  * Restyle (journal template, addendum 2026-12-22): the review's
  * resting state is a composed journal page in the BookTok
  * reading-journal shape — cover + facts panel, big-star rating
- * panel, format ticks, a Fave Character panel, and the three
- * fields as ONE prose piece on ruled lines — not a form. Editing
- * lives in a sheet (openReviewEditor); the card itself only
- * displays. The facts (genre, pages, published) are pulled from
- * the book's own metadata and the format ticks from its format
- * field: the review flow asks NOTHING beyond the review itself —
- * no tropes, no triggers, ever (the User's hard constraint).
- * faveCharacter joins the review with this restyle; its share
- * path is migration v655 (the six-arg review_project — the
- * five-arg door was dropped, never overloaded).
+ * panel, format ticks, a Fave Character panel, and the review
+ * text as prose on ruled lines — not a form. The facts (genre,
+ * pages, published) are pulled from the book's own metadata and
+ * the format ticks from its format field: the review flow asks
+ * NOTHING beyond the review itself — no tropes, no triggers,
+ * ever (the User's hard constraint). faveCharacter joins the
+ * review with this restyle; its share path is migration v655.
+ *
+ * Round 3 (single text, addendum 2026-12-22): the journal page
+ * always printed the review as one prose piece, so the three
+ * prompts (loved / didn't land / who it's for) are gone — the
+ * review IS one text now, in the editor, on the record, and in
+ * the projection (migration v656: review_text, the four-arg
+ * review_project). Reviews written under the prompts fold in on
+ * read: reviewTextOf paragraph-joins the legacy fields in order
+ * (empties skipped), so they display and export identically; a
+ * save makes the single text authoritative and clears the
+ * legacy fields from the record. The editor sheet is the journal
+ * page itself with editable parts in place — the card's fields,
+ * in the card's order. The export card's palette is read from
+ * the ACTIVE theme's tokens at export time (reviewCardPalette);
+ * the fixed cream palette is retired.
  */
 
 /* ES MODULE (ES-modules migration, bridge-everything pass): this file is
@@ -52,7 +64,8 @@
    scripts keep resolving the same globals. See
    docs/es-modules-migration-plan.md (§3–§4) for the pattern. */
 
-export const REVIEW_FIELD_MAX = 2000;
+export const REVIEW_FIELD_MAX = 2000; // legacy per-field cap (rounds 1–2 records)
+export const REVIEW_TEXT_MAX = 6000;  // the one text's cap: the three fields' combined ceiling
 export const REVIEW_FAVE_MAX = 200;
 /* The journal's three format buckets. The book record's own
  * format field is finer-grained (hardcover/paperback/physical/
@@ -105,17 +118,30 @@ export async function reviewSupported() {
 
 /* ---------- the review model (pure) ---------- */
 
+/* The review's one text, from a raw record of either generation.
+ * Round-3 records carry `text`; records written under the three
+ * prompts carry loved / didntLand / whoFor instead, and their
+ * effective text is those fields paragraph-joined in that order
+ * (empties skipped) — exactly how the journal page and the export
+ * card always printed them, so a legacy review reads identically
+ * before and after the fold. */
+export function reviewTextOf(r) {
+  if (!r || typeof r !== 'object') return '';
+  const own = String(r.text || '').trim();
+  if (own) return own;
+  return [r.loved, r.didntLand, r.whoFor]
+    .map(v => String(v || '').trim()).filter(Boolean).join('\n\n');
+}
 /* The normalized review on a book, or null. Storage shape on the
- * book record: { loved, didntLand, whoFor, spoiler, shared,
- * faveCharacter, format, updatedAt } — every field optional in
- * the wild, so reads normalize rather than trust. */
+ * book record: { text, spoiler, shared, faveCharacter, format,
+ * updatedAt } — every field optional in the wild, so reads
+ * normalize rather than trust. Legacy three-field records read
+ * through reviewTextOf (above). */
 export function reviewOf(book) {
   const r = book && book.review;
   if (!r || typeof r !== 'object') return null;
   const out = {
-    loved: String(r.loved || '').trim(),
-    didntLand: String(r.didntLand || '').trim(),
-    whoFor: String(r.whoFor || '').trim(),
+    text: reviewTextOf(r),
     spoiler: !!r.spoiler,
     shared: !!r.shared,
     faveCharacter: String(r.faveCharacter || '').trim(),
@@ -124,29 +150,41 @@ export function reviewOf(book) {
   };
   return reviewExists(out) ? out : null;
 }
-/* A review exists when any of the three text fields is non-empty —
- * an empty review is no review (the spec's existence rule). */
+/* A review exists when its text is non-empty — an empty review
+ * is no review (the spec's existence rule). */
 export function reviewExists(r) {
-  return !!(r && (r.loved || r.didntLand || r.whoFor));
+  return !!(r && r.text);
 }
-/* Write a review onto the book (or remove it, when the fields are
- * all empty). The shared flag is preserved across edits unless the
- * caller passes it — a shared review stays shared when its text is
- * edited, and the projection sync below pushes the new text. */
+/* The prose paragraphs of a review text: split on blank lines.
+ * A paragraph's own single line breaks fold to spaces, so the
+ * canvas card (whose fillText cannot break lines) and the HTML
+ * page (which collapses them anyway) agree on the text. */
+export function reviewParagraphs(text) {
+  return String(text || '').split(/\n\s*\n/)
+    .map(s => s.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+}
+/* Write a review onto the book (or remove it, when the text is
+ * empty). The record is rebuilt from the single text alone —
+ * a save therefore clears any legacy prompt fields the record
+ * still carried: from the first round-3 save on, `text` is the
+ * only text the record holds. The shared flag is preserved
+ * across edits unless the caller passes it — a shared review
+ * stays shared when its text is edited, and the projection sync
+ * below pushes the new text. A caller that passes no text at all
+ * (a fave- or flag-only edit) keeps the record's effective text,
+ * legacy fold included. */
 export function reviewSet(book, fields) {
   if (!book || !fields) return null;
   const prev = book.review && typeof book.review === 'object' ? book.review : {};
   const next = {
-    loved: String(fields.loved || '').trim(),
-    didntLand: String(fields.didntLand || '').trim(),
-    whoFor: String(fields.whoFor || '').trim(),
+    text: ('text' in fields) ? String(fields.text || '').trim() : reviewTextOf(prev),
     spoiler: !!fields.spoiler,
     shared: ('shared' in fields) ? !!fields.shared : !!prev.shared,
     /* The fave name and the format pick ride along like the
      * shared flag: preserved across edits unless the caller
-     * passes them. Existence still turns on the three text
-     * fields alone (reviewExists) — a name or a format with no
-     * review text is not a review. */
+     * passes them. Existence still turns on the text alone
+     * (reviewExists) — a name or a format with no review text
+     * is not a review. */
     faveCharacter: ('faveCharacter' in fields)
       ? String(fields.faveCharacter || '').trim().slice(0, REVIEW_FAVE_MAX)
       : String(prev.faveCharacter || '').trim(),
@@ -178,8 +216,8 @@ export async function reviewProject(book) {
   if (!r) return null;
   try {
     const res = await reviewRpc('review_project', {
-      p_book_id: book.id, p_loved: r.loved, p_didnt_land: r.didntLand,
-      p_who_for: r.whoFor, p_spoiler: r.spoiler, p_fave: r.faveCharacter,
+      p_book_id: book.id, p_text: r.text,
+      p_spoiler: r.spoiler, p_fave: r.faveCharacter,
     });
     if (res.error) { reviewLog('project failed:', res.error.message || res.error); return null; }
     return res.data === 'refused' ? 'refused' : 'ok';
@@ -312,9 +350,9 @@ function reviewFormatHTML(fmt) {
     box('audio', 'Audio') + box('physical', 'Physical') + box('ebook', 'Ebook') + '</div></div>';
 }
 
-/* The ruled prose panel: the review's text as ONE flowing piece —
- * loved, then what didn't land, then who it's for as the closing
- * paragraph. No sub-labels: the journal page doesn't have any. */
+/* The ruled prose panel: the review's text as ONE flowing piece,
+ * paragraph by paragraph. No sub-labels: the journal page doesn't
+ * have any. */
 function reviewProseHTML(paragraphs, extraCls, label) {
   return '<div class="rev-jpanel rev-jprose"><div class="rev-jlabel">' + (label || 'My review') + '</div>' +
     '<div class="rev-jlines' + (extraCls || '') + '">' +
@@ -328,7 +366,7 @@ export function reviewJournalHTML(book) {
   if (!r) return '';
   const f = reviewFacts(book);
   const fmt = reviewFormatOf(book);
-  const paras = [r.loved, r.didntLand, r.whoFor].filter(Boolean);
+  const paras = reviewParagraphs(r.text);
   return '<div class="field m-card rev-journal">' +
     '<div class="rev-jhead">Book review</div>' +
     '<div class="rev-jdiv">' + icon('heart') + '</div>' +
@@ -355,40 +393,63 @@ export function reviewJournalHTML(book) {
  * gentle way in, never a form. */
 export function reviewEntryHTML(book) {
   return '<div class="field m-card rev-entry"><label>' + icon('star') + ' Your review</label>' +
-    '<p class="note" style="margin:2px 0 8px">Leave the journal page for this one — what you loved, what didn’t land, who it’s for.</p>' +
+    '<p class="note" style="margin:2px 0 8px">Leave the journal page for this one — your review, in your own words.</p>' +
     '<button class="btn sm" id="rev-write">Write your review</button></div>';
 }
 
 /* ---------- the editor sheet ---------- */
 
-/* The editor's body (coven sheet): the three text fields as they
- * have always been, plus the fave-character name (free text, with
- * this book's character names as suggestions when it has them),
- * the format pick, and the spoiler + share toggles. Nothing here
- * asks about tropes or triggers — by the User's ruling, the
- * review flow never does. */
+/* The editor's body (coven sheet): the journal page itself, with
+ * the editable parts in place — the card's fields, in the card's
+ * order, in the card's presentation. The facts panel is the
+ * card's own (read-only: the review flow never asks for facts);
+ * the rating panel shows the book's stars exactly as the card
+ * prints them (the rating itself is set in the Details tab — the
+ * modal's draft/autosave owns that write, and the sheet does not
+ * fork it); the format row is the card's tick row made tappable
+ * (single-select, like the stored pick); the Fave Character panel
+ * holds the name input (the app's themed .text-input control,
+ * with this book's character names as suggestions when it has
+ * them); and the ruled MY REVIEW panel holds the ONE textarea,
+ * styled transparent over the panel so it reads as writing on
+ * the page in either theme. Then the spoiler + share toggles.
+ * Nothing here asks about tropes or triggers — by the User's
+ * ruling, the review flow never does. */
 export function reviewEditorHTML(book) {
-  const r = reviewOf(book) || { loved: '', didntLand: '', whoFor: '', spoiler: false, shared: false, faveCharacter: '' };
+  const r = reviewOf(book) || { text: '', spoiler: false, shared: false, faveCharacter: '' };
   const has = !!reviewOf(book);
+  const f = reviewFacts(book);
   const fmt = reviewFormatOf(book);
   const names = (book && Array.isArray(book.characters) ? book.characters : [])
     .map(c => typeof c === 'string' ? c : (c && c.name) || '').filter(Boolean);
-  const fmtBtn = (key, label) =>
-    '<button type="button" class="rev-fmt-btn' + (fmt === key ? ' active' : '') + '" data-rev-fmt="' + key + '" aria-pressed="' + (fmt === key) + '">' + label + '</button>';
-  return '<div class="rev-sheet">' +
-    '<div class="field"><label for="rev-loved">What I loved</label>' +
-    '<textarea id="rev-loved" rows="3" maxlength="' + REVIEW_FIELD_MAX + '" placeholder="The parts that stayed with you…">' + esc(r.loved) + '</textarea></div>' +
-    '<div class="field"><label for="rev-didnt">What didn’t land</label>' +
-    '<textarea id="rev-didnt" rows="3" maxlength="' + REVIEW_FIELD_MAX + '" placeholder="The one honest critique…">' + esc(r.didntLand) + '</textarea></div>' +
-    '<div class="field"><label for="rev-who">Who it’s for</label>' +
-    '<textarea id="rev-who" rows="2" maxlength="' + REVIEW_FIELD_MAX + '" placeholder="Readers who love…">' + esc(r.whoFor) + '</textarea></div>' +
-    '<div class="field"><label for="rev-fave">Fave character</label>' +
-    '<input type="text" id="rev-fave" maxlength="' + REVIEW_FAVE_MAX + '" placeholder="The one who stole the book…" value="' + esc(r.faveCharacter) + '"' +
+  const tick = (key, label) => {
+    const meta = (typeof FORMAT_META !== 'undefined' && FORMAT_META[key]) || { ic: 'physical' };
+    const on = fmt === key;
+    return '<button type="button" class="rev-jfmt rev-fmt-cell' + (on ? ' on' : '') + '" data-rev-fmt="' + key + '" aria-pressed="' + on + '">' +
+      icon(meta.ic) + '<span>' + label + '</span>' +
+      '<span class="rev-jbox">' + (on ? '✕' : '') + '</span></button>';
+  };
+  return '<div class="rev-sheet rev-jedit">' +
+    '<div class="rev-jtop">' +
+    (typeof coverHTML === 'function' ? coverHTML(book, 'rev-jcover') : '') +
+    reviewFactsHTML(f) + '</div>' +
+    '<div class="rev-jpanel rev-jrating"><div class="rev-jlabel">My rating</div>' +
+    '<div class="rev-jstars">' + reviewStarsHTML(f.rating) + '</div>' +
+    (f.spice > 0 ? '<div class="rev-jspice">' + '🌶️'.repeat(Math.min(5, Math.round(f.spice))) + ' spice</div>' : '') +
+    '</div>' +
+    '<div class="rev-jrow2">' +
+    '<div class="rev-jpanel rev-jfmt-panel"><div class="rev-jfmt-row">' +
+    tick('audio', 'Audio') + tick('physical', 'Physical') + tick('ebook', 'Ebook') +
+    '</div></div>' +
+    '<div class="rev-jpanel rev-jfave"><div class="rev-jlabel"><label for="rev-fave">Fave character</label></div>' +
+    '<input type="text" id="rev-fave" class="text-input" maxlength="' + REVIEW_FAVE_MAX + '" placeholder="The one who stole the book…" value="' + esc(r.faveCharacter) + '"' +
     (names.length ? ' list="rev-fave-list"' : '') + '>' +
     (names.length ? '<datalist id="rev-fave-list">' + names.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' : '') +
     '</div>' +
-    '<div class="field"><label>Format</label><div class="rev-fmt-pick">' +
-    fmtBtn('audio', 'Audio') + fmtBtn('physical', 'Physical') + fmtBtn('ebook', 'Ebook') + '</div></div>' +
+    '</div>' +
+    '<div class="rev-jpanel rev-jprose"><div class="rev-jlabel"><label for="rev-text">My review</label></div>' +
+    '<div class="rev-jlines"><textarea id="rev-text" class="rev-textarea" rows="7" maxlength="' + REVIEW_TEXT_MAX + '" placeholder="Your review, in your own words…">' + esc(r.text) + '</textarea></div>' +
+    '</div>' +
     '<label class="rev-check"><input type="checkbox" id="rev-spoiler"' + (r.spoiler ? ' checked' : '') + '> This review contains spoilers</label>' +
     '<div class="rev-share" id="rev-share-row">' +
     '<label class="rev-check"><input type="checkbox" id="rev-share"' + (r.shared ? ' checked' : '') + '> Share to Circle</label>' +
@@ -408,7 +469,7 @@ export function reviewEditorHTML(book) {
 function reviewReadForm(fmt) {
   const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
   const c = id => { const el = document.getElementById(id); return !!(el && el.checked); };
-  return { loved: g('rev-loved'), didntLand: g('rev-didnt'), whoFor: g('rev-who'),
+  return { text: g('rev-text'),
     faveCharacter: g('rev-fave'), format: fmt, spoiler: c('rev-spoiler') };
 }
 
@@ -455,16 +516,19 @@ export function openReviewEditor(book, opener) {
   const prevShared = !!((reviewOf(book) || {}).shared);
   const ref = covenOpenSheet('Your review', reviewEditorHTML(book), opener || null);
   const sheet = ref.sheet;
-  // Format pick: single-select segmented buttons; tapping the
-  // active one again clears the pick back to unmarked.
+  // Format pick: the card's tick row, single-select — ticking a
+  // box ticks it and unticks the others; tapping the ticked one
+  // again clears the pick back to unmarked.
   let fmt = reviewFormatOf(book);
   sheet.querySelectorAll('[data-rev-fmt]').forEach(btn => btn.addEventListener('click', () => {
     const key = btn.getAttribute('data-rev-fmt');
     fmt = (fmt === key) ? '' : key;
     sheet.querySelectorAll('[data-rev-fmt]').forEach(b => {
       const on = b.getAttribute('data-rev-fmt') === fmt;
-      b.classList.toggle('active', on);
+      b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
+      const box = b.querySelector('.rev-jbox');
+      if (box) box.textContent = on ? '✕' : '';
     });
   }));
   // The share row needs the server: signed out or pre-migration
@@ -563,7 +627,7 @@ export function circleReviewCardHTML(rv, revealed, book) {
   const rating = Number(rv.my_rating) || 0;
   const spice = Number(rv.spice) || 0;
   const f = reviewFacts(book);
-  const paras = [rv.loved, rv.didnt_land, rv.who_for].filter(Boolean);
+  const paras = reviewParagraphs(rv.review_text);
   const gated = rv.spoiler && !revealed;
   return '<div class="rev-ccard" data-rev-author="' + esc(rv.author_id || '') + '">' +
     '<div class="rev-chead">' + avatar + '<b>' + esc(name) + '</b>' +
@@ -673,7 +737,7 @@ export function maybeReviewOffer(book) {
   reviewOfferMark(book.id); // shown is shown, whichever way it closes
   track('review_offer_shown');
   const body =
-    '<p class="note" style="margin-top:0">Leave your review while it’s fresh — what you loved, what didn’t land, who it’s for. It’s just for you unless you choose to share it with your Circle.</p>' +
+    '<p class="note" style="margin-top:0">Leave your review while it’s fresh — your take on the whole book, in your own words. It’s just for you unless you choose to share it with your Circle.</p>' +
     '<div class="modal-actions"><button class="btn" id="rev-offer-write">Write your review</button>' +
     '<button class="btn ghost" id="rev-offer-skip">Not now</button></div>';
   const ref = covenOpenSheet('You finished “' + (book.title || 'this book') + '”', body, null);
@@ -686,7 +750,7 @@ export function maybeReviewOffer(book) {
     if (typeof openBookFromEl === 'function') openBookFromEl(null, book.id);
     setTimeout(() => {
       openReviewEditor(book);
-      const ta = document.getElementById('rev-loved');
+      const ta = document.getElementById('rev-text');
       if (ta) { try { ta.focus({ preventScroll: true }); } catch (e) {} }
     }, 350);
   });
@@ -705,16 +769,16 @@ export function reviewCardModel(book) {
     title: f.title, authors: f.authors, genre: f.genre, pages: f.pages,
     published: f.published, rating: f.rating, spice: f.spice,
     format: reviewFormatOf(book), faveCharacter: r.faveCharacter,
-    loved: r.loved, didntLand: r.didntLand, whoFor: r.whoFor,
+    text: r.text,
     spoiler: r.spoiler,
   };
 }
-/* The prose piece as the journal prints it: the three fields in
- * order, empties skipped, NO labels — the template's review panel
+/* The prose piece as the journal prints it: the one text split
+ * into its paragraphs, NO labels — the template's review panel
  * is one flowing text, and the export matches the in-app page. */
 export function reviewCardParagraphs(model) {
   if (!model) return [];
-  return [model.loved, model.didntLand, model.whoFor].filter(Boolean);
+  return reviewParagraphs(model.text);
 }
 /* Word-boundary truncation for the card's last visible line. */
 export function reviewEllipsize(text, max) {
@@ -725,13 +789,83 @@ export function reviewEllipsize(text, max) {
   return (sp > max * 0.6 ? cut.slice(0, sp) : cut) + '…';
 }
 
-/* The export card redrawn as the journal template itself: cream
- * paper, pastel panels, big stars, the facts beside the cover,
- * format ticks, the fave name, and the review on ruled lines.
- * The palette is FIXED here on purpose — the export is a keepsake
- * artifact in the template's own colours, unlike the in-app page,
- * which tints from the reader's theme. Branding stays the shared
- * cardFooter (ADR-010), and the card stays anonymous. */
+/* Parse a CSS color (hex or rgb()/rgba()) into [r, g, b], or
+ * null when it is in a shape canvas math cannot use. */
+function reviewColorRGB(c) {
+  const s = String(c || '').trim();
+  let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s);
+  if (m) {
+    let h = m[1];
+    if (h.length === 3) h = h.split('').map(ch => ch + ch).join('');
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  m = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(s);
+  if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+  return null;
+}
+/* c1 laid over c2 at t opacity — the canvas stand-in for the
+ * color-mix tints the in-app panels use. */
+function reviewColorMix(c1, c2, t) {
+  const a = reviewColorRGB(c1), b = reviewColorRGB(c2);
+  if (!a || !b) return c2;
+  return 'rgb(' + a.map((v, i) => Math.round(v * t + b[i] * (1 - t))).join(', ') + ')';
+}
+function reviewColorAlpha(c, a) {
+  const rgb = reviewColorRGB(c);
+  if (!rgb) return c;
+  return 'rgba(' + rgb.join(', ') + ', ' + a + ')';
+}
+
+/* The export card's palette, read from the ACTIVE theme at
+ * export time (round 3, the User's direction): the same custom
+ * properties the app is rendering with become the card's paper,
+ * panels, ink and accents, so the keepsake wears the reader's
+ * theme like the in-app page does. Panel tints mirror the in-app
+ * journal's color-mix washes (accent over card for the facts,
+ * gold for the rating, info for the format row, accent-deep for
+ * the fave panel); the ruled lines are the theme's ink at low
+ * alpha. Legibility is by construction — a theme's ink-on-bg and
+ * ink-on-card pairings are the pairings the theme contrast gate
+ * already holds. The fallbacks are the app's own default-theme
+ * values, used only if a token cannot be read at all. */
+export function reviewCardPalette() {
+  const FALLBACK = {
+    paper: '#faf5ec', panel: '#fffdf7', line: '#e2d4bd', ink: '#2c2333',
+    mut: '#6f5f78', gold: '#a87b24', faint: '#75657e', accent: '#e5488f',
+    danger: '#c64f4f', deep: '#c2377a', info: '#6aa8e5',
+  };
+  const NAMES = { paper: '--bg', panel: '--card', line: '--line', ink: '--ink',
+    mut: '--muted', gold: '--gold', faint: '--faint', accent: '--accent',
+    danger: '--danger', deep: '--accent-deep', info: '--info' };
+  const P = Object.assign({}, FALLBACK);
+  try {
+    const cs = getComputedStyle(document.documentElement);
+    for (const k of Object.keys(NAMES)) {
+      const v = (cs.getPropertyValue(NAMES[k]) || '').trim();
+      if (v) P[k] = v;
+    }
+  } catch (e) {}
+  return {
+    paper: P.paper, panel: P.panel, line: P.line, ink: P.ink, mut: P.mut,
+    gold: P.gold, starOff: P.faint, rose: P.accent, red: P.danger, purple: P.deep,
+    tints: {
+      facts: reviewColorMix(P.accent, P.panel, 0.09),
+      rating: reviewColorMix(P.gold, P.panel, 0.10),
+      format: reviewColorMix(P.info, P.panel, 0.09),
+      fave: reviewColorMix(P.deep, P.panel, 0.12),
+    },
+    rule: reviewColorAlpha(P.ink, 0.16),
+    spoilerBg: reviewColorAlpha(P.accent, 0.16),
+  };
+}
+
+/* The export card drawn as the journal template itself: the
+ * ACTIVE theme's palette (reviewCardPalette — paper, panels,
+ * ink, accents all read live), big stars, the facts beside the
+ * cover, format ticks, the fave name, and the review on ruled
+ * lines. The layout is the template's; only the colours follow
+ * the reader's theme. Branding stays the shared cardFooter
+ * (ADR-010), and the card stays anonymous. */
 export async function drawReviewCard(book) {
   const model = reviewCardModel(book);
   if (!model) return null;
@@ -740,10 +874,11 @@ export async function drawReviewCard(book) {
   cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
   if (!x) return null;
-  const PAPER = '#fdf8ef', PANEL = '#fffdf6', LINE = '#e0d0b4', INK = '#33261d',
-    MUT = '#8a7360', GOLD = '#e9a13b', STAR_OFF = '#ddd0ae', ROSE = '#c2437e',
-    RED = '#d43a2f', PURPLE = '#7a4fd0';
-  const TINTS = { facts: '#fdeef4', rating: '#f2f5e1', format: '#e9effa', fave: '#f1eafd' };
+  const pal = reviewCardPalette();
+  const PAPER = pal.paper, PANEL = pal.panel, LINE = pal.line, INK = pal.ink,
+    MUT = pal.mut, GOLD = pal.gold, STAR_OFF = pal.starOff, ROSE = pal.rose,
+    RED = pal.red, PURPLE = pal.purple;
+  const TINTS = pal.tints;
   const MX = 64, CW = W - MX * 2, BOTTOM = 1770;
   const img = (typeof loadCoverImage === 'function') ? await loadCoverImage(book.cover) : null;
   const panel = (px, py, pw, ph, fill) => {
@@ -768,7 +903,7 @@ export async function drawReviewCard(book) {
       const label = '⚠ SPOILERS';
       x.font = '600 32px system-ui, sans-serif';
       const tw = x.measureText(label).width + 56;
-      x.fillStyle = 'rgba(194,67,126,.16)';
+      x.fillStyle = pal.spoilerBg;
       cvRoundRect(x, (W - tw) / 2, y - 34, tw, 52, 26); x.fill();
       x.fillStyle = ROSE;
       x.fillText(label, W / 2, y + 4);
@@ -872,7 +1007,7 @@ export async function drawReviewCard(book) {
     x.fillText('MY REVIEW', MX + 28, y + 54);
     const LINE_H = 58;
     const firstRule = y + 108;
-    x.strokeStyle = '#e6dcc4'; x.lineWidth = 2;
+    x.strokeStyle = pal.rule; x.lineWidth = 2;
     for (let ry = firstRule; ry < BOTTOM - 24; ry += LINE_H) {
       x.beginPath(); x.moveTo(MX + 28, ry); x.lineTo(W - MX - 28, ry); x.stroke();
     }
@@ -921,10 +1056,13 @@ export async function shareReviewCard(id) {
 /* ---- Compatibility bridge (ES-module transition pattern — see
    docs/es-modules-migration-plan.md §3) ---- */
 window.REVIEW_FIELD_MAX = REVIEW_FIELD_MAX;
+window.REVIEW_TEXT_MAX = REVIEW_TEXT_MAX;
 window.REVIEW_FAVE_MAX = REVIEW_FAVE_MAX;
 window.REVIEW_FORMATS = REVIEW_FORMATS;
 window.REVIEW_OFFER_KEY = REVIEW_OFFER_KEY;
 window.reviewOf = reviewOf;
+window.reviewTextOf = reviewTextOf;
+window.reviewParagraphs = reviewParagraphs;
 window.reviewExists = reviewExists;
 window.reviewSet = reviewSet;
 window.reviewSupported = reviewSupported;
@@ -950,6 +1088,7 @@ window.reviewOfferMark = reviewOfferMark;
 window.maybeReviewOffer = maybeReviewOffer;
 window.reviewCardModel = reviewCardModel;
 window.reviewCardParagraphs = reviewCardParagraphs;
+window.reviewCardPalette = reviewCardPalette;
 window.reviewEllipsize = reviewEllipsize;
 window.drawReviewCard = drawReviewCard;
 window.shareReviewCard = shareReviewCard;

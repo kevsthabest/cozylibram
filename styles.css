@@ -4495,13 +4495,23 @@ h2.section, h3.section { font-size: 20px; margin: 18px 0 6px; font-style: italic
 .rev-jactions { display: flex; gap: 8px; margin-top: 12px; }
 .rev-ccard { margin-bottom: 14px; }
 .rev-ccard:last-child { margin-bottom: 2px; }
-/* The editor sheet: the form the card never shows. */
+/* The editor sheet (round 3): the journal page itself with the
+   editable parts in place — same panels as the card above. Every
+   control renders from theme tokens: the fave input carries the
+   app's .text-input class (bg2 bg, ink text, line border — the
+   round-2 sheet's bare inputs fell back to native white in every
+   theme), the review textarea is transparent over the ruled
+   panel so it reads as writing on the page, and the checkboxes
+   take the theme accent. */
 .rev-sheet textarea, .rev-sheet input[type="text"] { width: 100%; }
-.rev-fmt-pick { display: flex; gap: 6px; }
-.rev-fmt-btn { flex: 1; padding: 8px 0; border-radius: 9px; border: 1px solid var(--line);
-  background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
-.rev-fmt-btn.active { background: color-mix(in srgb, var(--accent) 16%, var(--card));
-  color: var(--ink); border-color: var(--accent); }
+.rev-fmt-cell { background: none; border: 0; padding: 2px 6px; cursor: pointer; font: inherit; }
+.rev-jfave .text-input { padding: 8px 10px; font-size: 14px; margin-top: 4px; }
+.rev-textarea { background: transparent; border: 0; outline: none; resize: vertical;
+  color: var(--ink); caret-color: var(--accent);
+  font-family: Georgia, 'Times New Roman', serif; font-size: 15px; line-height: 24px;
+  padding: 0; margin: 0; display: block; }
+.rev-textarea::placeholder { color: var(--faint); }
+.rev-check input[type="checkbox"] { accent-color: var(--accent); }
 
 .portrait-full { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
 .portrait-bsec { margin-bottom: 10px; }
