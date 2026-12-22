@@ -73,12 +73,12 @@ if (generated !== null) {
 
   // Census controls — stated literals; see the header comment for the
   // regenerate-then-update discipline that governs moving them.
-  ok('95 files publish on window through bridges (ADR-013 controls)',
-    summaryCount('Files with bridge publications') === 95);
-  ok('1,856 distinct bridge publications (ADR-013 controls)',
-    summaryCount('Bridge publications (distinct)') === 1856);
-  ok('publication split is 1,836 value + 20 accessor',
-    summaryCount('— value-published') === 1836 && summaryCount('— accessor-published') === 20);
+  ok('96 files publish on window through bridges (ADR-013 controls)',
+    summaryCount('Files with bridge publications') === 96);
+  ok('1,881 distinct bridge publications (ADR-013 controls)',
+    summaryCount('Bridge publications (distinct)') === 1881);
+  ok('publication split is 1,861 value + 20 accessor',
+    summaryCount('— value-published') === 1861 && summaryCount('— accessor-published') === 20);
 
   // Structure: one table row per js file in the tree, so a file can
   // never be silently absent from the map.
