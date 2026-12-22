@@ -221,6 +221,14 @@ const ALLOW = [
   // string; the card's ★/☆ arc and ✦ medallion are typographic (outside
   // the pictograph set by design).
   { file: 'js/239-finale.js', key: "toast('Making your card…", why: TOAST },
+  // js/245 (book reviews) — spice peppers are card CONTENT (ADR-010:
+  // content emoji is untouched by the footer rule), in the Circle
+  // card's HTML and on the exported canvas card, exactly as js/170's
+  // book card prints them; the ⚠ is the canvas spoiler tag's text.
+  { file: 'js/245-reviews.js', key: "toast('Making your card…", why: TOAST },
+  { file: 'js/245-reviews.js', key: 'rev-peppers', why: PROSE },
+  { file: 'js/245-reviews.js', key: 'SPOILERS', why: CANVAS },
+  { file: 'js/245-reviews.js', key: 'model.spice', why: CANVAS },
 ];
 
 const emojiLines = {}; // file -> [{n, line}]

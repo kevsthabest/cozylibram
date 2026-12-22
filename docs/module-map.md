@@ -18,15 +18,15 @@ the signal that the header is missing, not a gap to fill in here.
 
 | Measure | Count |
 |---|---:|
-| Files (`js/*.js`) | 104 |
-| Modules | 95 |
+| Files (`js/*.js`) | 105 |
+| Modules | 96 |
 | Classics | 9 |
-| Files with bridge publications | 95 |
-| Bridge publications (distinct) | 1856 |
-| — value-published | 1836 |
+| Files with bridge publications | 96 |
+| Bridge publications (distinct) | 1881 |
+| — value-published | 1861 |
 | — accessor-published | 20 |
 | Wired import edges | 17 |
-| Files still carrying the migration banner | 72 |
+| Files still carrying the migration banner | 73 |
 
 Classic files (the phase-4 knot): `js/000-core.js`, `js/010-theming.js`, `js/040-storage.js`, `js/041-idb.js`, `js/090-sync.js`, `js/095-gate.js`, `js/200-boot.js`, `js/208-editionassets.js`, `js/229-user-state.js`.
 
@@ -138,6 +138,7 @@ Classic files (the phase-4 knot): `js/000-core.js`, `js/010-theming.js`, `js/040
 | `js/242-marginalia.js` | module | — | — | — | 31 (31 value, 0 accessor): MARGINALIA_KEY, MARG_NOTE_MAX, fillMarginalia, margAuthorName, margLatchIfMissing, margLog, margMissingErr, margReconciled, margRpcMissingErr, margSupportKnown, margTableMissing, marginaliaAdd, marginaliaBookFrac, marginaliaDelete, marginaliaEnabled, marginaliaFetch, marginaliaFlushBook, marginaliaGate, marginaliaMine, marginaliaNoteHTML, marginaliaPositionLabel, marginaliaReconcile, marginaliaReport, marginaliaSectionHTML, marginaliaSetLocal, marginaliaSupported, marginaliaViewerFrac, openMarginaliaComposer, openMarginaliaReportSheet, renderMarginaliaMine, wireMarginaliaSection | yes |
 | `js/243-gifts.js` | module | — | — | — | 45 (45 value, 0 accessor): GIFT_CLAIMS_LOCAL_KEY, GIFT_NO_DETAILS_LINE, GIFT_RETAILERS, GIFT_RETAILERS_KEY, GIFT_RETAILER_DEFAULTS, GIFT_RETAILER_SETS, fillGiftAddress, fillGiftGivingEntry, fillGiftSettings, fillGiftShelfActions, fillOwnGiftBuys, giftBookKey, giftCacheClaim, giftClaimRecipientName, giftClaimTap, giftClaimTitle, giftClaimsLocal, giftClusterHTML, giftCopyText, giftDetailsHTML, giftFormatKind, giftIsbn13, giftKeyLabel, giftLatchIfMissing, giftLog, giftMissingErr, giftModalBuySlot, giftRetailerBlockHTML, giftRetailerLink, giftRetailerPref, giftRetailerPrefs, giftRpc, giftSearchQuery, giftSegHTML, giftSetRetailerPref, giftSupportKnown, giftSupported, giftTableMissing, giftTeenBand, giftWireDetails, giftWireRetailerBlock, giftWireSeg, openGiftBuySheet, openGiftGivingSheet, openGiftSendSheet | yes |
 | `js/244-gift-postal.js` | module | Gift a Book: on-device postal validation data + checks. | — | — | 15 (15 value, 0 accessor): GIFT_COUNTRIES, GIFT_COUNTRY_ALIASES, GIFT_FSA_BY_LETTER, GIFT_FSA_PROVINCE, GIFT_NO_POSTAL, GIFT_POSTAL_FORMATS, GIFT_PROVINCE_NAMES, giftCountryCodeFor, giftFsaCount, giftFsaKnown, giftFsaProvince, giftPostalBlock, giftPostalCheck, giftPostalCheckCA, giftRegionProvince | no |
+| `js/245-reviews.js` | module | — | — | — | 25 (25 value, 0 accessor): REVIEW_FIELD_MAX, REVIEW_OFFER_KEY, circleReviewCardHTML, circleReviewsFetch, circleReviewsHTML, drawReviewCard, fillCircleReviews, fillReviewSection, maybeReviewOffer, paintCircleReviews, reviewCardModel, reviewCardSections, reviewEditorHTML, reviewEllipsize, reviewExists, reviewOf, reviewOfferMark, reviewOfferSeen, reviewProject, reviewRetract, reviewSet, reviewSupported, reviewSyncProjection, shareReviewCard, wireReviewSection | yes |
 
 ## Documented bridge exceptions
 
