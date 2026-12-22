@@ -3,7 +3,7 @@
 
 
 
-const CACHE = 'cozy-libram-v653';
+const CACHE = 'cozy-libram-v654';
 
 const IMG_CACHE = 'cozy-libram-covers'; // v109: cover art, survives version bumps
 // v500: Reader Portrait sticker artwork (assets/stickers/cut-webp/) is
