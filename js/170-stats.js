@@ -729,6 +729,71 @@ export function genreEvoHTML() {
     '<div class="evo-legend">' + legend + '</div>' + note;
 }
 
+/* ---- library growth: how the collection itself fills up over time,
+   with year / quarter / month views mirroring genre evolution's.
+   Counts every book by when it arrived (dateAdded), whatever its
+   status — the shelf growing, not reading pace — so there are no
+   deltas to judge and nothing to keep up with, just the library
+   getting bigger. A book whose dateAdded is missing or unparseable
+   is skipped: an unknown arrival is never guessed into a period. ---- */
+export function growthCounts(gran) {
+  const keyOf = d => gran === 'year' ? String(d.getFullYear())
+    : gran === 'quarter' ? d.getFullYear() + '-Q' + (Math.floor(d.getMonth() / 3) + 1)
+    : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const N = gran === 'year' ? 6 : gran === 'quarter' ? 8 : 12;
+  const keys = [];
+  const c = new Date(); c.setDate(1); c.setHours(12, 0, 0, 0);
+  for (let i = 0; i < N; i++) {
+    keys.unshift(keyOf(c));
+    if (gran === 'year') c.setFullYear(c.getFullYear() - 1);
+    else if (gran === 'quarter') c.setMonth(c.getMonth() - 3);
+    else c.setMonth(c.getMonth() - 1);
+  }
+  const counts = {};
+  keys.forEach(k => { counts[k] = 0; });
+  const now = Date.now();
+  library.forEach(b => {
+    if (!b.dateAdded) return;
+    const d = new Date(b.dateAdded);
+    const t = d.getTime();
+    if (!t || t > now) return;
+    const k = keyOf(d);
+    if (k in counts) counts[k]++;
+  });
+  return { keys, counts };
+}
+
+export function growthHTML() {
+  const gran = growthGran;
+  const labelOf = k => gran === 'year' ? k
+    : gran === 'quarter' ? 'Q' + k.slice(6) + ' \u2019' + k.slice(2, 4)
+    : MONTHS[parseInt(k.slice(5), 10) - 1].slice(0, 3) + ' \u2019' + k.slice(2, 4);
+  const { keys, counts } = growthCounts(gran);
+  const nonEmpty = keys.filter(k => counts[k] > 0);
+  const granBtns = [['year', icon('calendar') + ' Year'], ['quarter', icon('calendar') + ' Quarter'], ['month', icon('calendar') + ' Month']]
+    .map(([g, l]) => '<button data-g="' + g + '" class="' + (gran === g ? 'active' : '') + '">' + l + '</button>').join('');
+  const head = '<div class="stat-sub">' + icon('leaf') + ' Library growth</div>' +
+    '<div class="seg" id="growth-gran" style="margin-bottom:10px">' + granBtns + '</div>';
+  if (nonEmpty.length < 2)
+    return head + '<p class="note">Add books across at least two ' +
+      (gran === 'year' ? 'years' : gran === 'quarter' ? 'quarters' : 'months') +
+      ' and the story of your growing library will appear here.</p>';
+
+  const total = nonEmpty.reduce((s, k) => s + counts[k], 0);
+  const span = gran === 'year' ? 'over the last six years'
+    : gran === 'quarter' ? 'over the last eight quarters'
+    : 'in the last twelve months';
+  const summary = '<p class="note">Your library grew by <b>' + total +
+    (total === 1 ? ' book</b> ' : ' books</b> ') + span + '.</p>';
+  const max = Math.max.apply(null, nonEmpty.map(k => counts[k]));
+  const rows = nonEmpty.map(k =>
+    '<div class="grow-row"><span class="grow-lbl">' + labelOf(k) + '</span>' +
+    '<div class="grow-bar"><div class="grow-seg" style="width:' +
+    (counts[k] / max * 100).toFixed(1) + '%;background:var(--gold)"></div></div>' +
+    '<span class="grow-n">' + counts[k] + '</span></div>').join('');
+  return head + summary + '<div class="growth">' + rows + '</div>';
+}
+
 /* ---- personal records (v66): the fun achievements wall. Every card taps
    through to the book; Biggest day jumps to that day in the calendar. ---- */
 export function recordsHTML() {
@@ -1412,7 +1477,7 @@ export function renderStats() {
     '<div class="st-sec" id="st-sec-pace"><button class="st-sec-head" data-sec="st-sec-pace"><span>Pace</span><span class="chev">▾</span></button><div class="st-sec-body">' + paceHTML() + '</div></div>' +
     '<div class="st-sec" id="st-sec-taste"><button class="st-sec-head" data-sec="st-sec-taste"><span>Taste</span><span class="chev">▾</span></button><div class="st-sec-body">' + (tasteGateNeeded() ? tasteGateHTML() : spiceProfileHTML() + moodProfileHTML()) +
     (typeof dnfInsightsHTML === 'function' ? dnfInsightsHTML() : '') +
-    ratingDistHTML() + patternsHTML() + genreEvoHTML() + '</div></div>' +
+    ratingDistHTML() + patternsHTML() + genreEvoHTML() + growthHTML() + '</div></div>' +
     '</div>' +
     '<div class="st-sec" id="st-sec-records"><button class="st-sec-head" data-sec="st-sec-records"><span>Records</span><span class="chev">▾</span></button><div class="st-sec-body">' + recordsHTML() + seriesHTML() + '</div></div>' +
     '<div class="stat-sub">Shelves</div><div class="dist">' + distRows + '</div>'
@@ -1480,6 +1545,8 @@ export function renderStats() {
   document.getElementById('st-yib').addEventListener('click', () => renderYearInBooks(new Date().getFullYear()));
   document.querySelectorAll('#evo-gran button').forEach(b2 =>
     b2.addEventListener('click', () => { genreGran = b2.dataset.g; renderStats(); }));
+  document.querySelectorAll('#growth-gran button').forEach(b2 =>
+    b2.addEventListener('click', () => { growthGran = b2.dataset.g; renderStats(); }));
   document.querySelectorAll('.kv-row.tap').forEach(r =>
     r.addEventListener('click', () => openDetail(r.dataset.id)));
   // v400: empty-state CTA — open a read book to rate axes
@@ -1656,6 +1723,8 @@ window.GENRE_GAP_MIN = GENRE_GAP_MIN;
 window.patternObservations = patternObservations;
 window.patternsHTML = patternsHTML;
 window.genreEvoHTML = genreEvoHTML;
+window.growthCounts = growthCounts;
+window.growthHTML = growthHTML;
 window.recordsHTML = recordsHTML;
 window.seriesHTML = seriesHTML;
 Object.defineProperty(window, 'yibYear', { get: () => yibYear, set: (v) => { yibYear = v; }, enumerable: true, configurable: true });

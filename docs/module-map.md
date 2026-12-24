@@ -22,8 +22,8 @@ the signal that the header is missing, not a gap to fill in here.
 | Modules | 96 |
 | Classics | 9 |
 | Files with bridge publications | 96 |
-| Bridge publications (distinct) | 1893 |
-| — value-published | 1873 |
+| Bridge publications (distinct) | 1895 |
+| — value-published | 1875 |
 | — accessor-published | 20 |
 | Wired import edges | 17 |
 | Files still carrying the migration banner | 73 |
@@ -85,7 +85,7 @@ Classic files (the phase-4 knot): `js/000-core.js`, `js/010-theming.js`, `js/040
 | `js/164-spinelab.js` | module | Spine Lab: one tab of the Observatory (admin). | `050-helpers.js`: apiFetch, esc, icon | — | 2 (2 value, 0 accessor): renderSpineLab, spineLabResultHTML | no |
 | `js/165-editionassets.js` | module | — | — | — | 1 (1 value, 0 accessor): renderEditionAssetLab | yes |
 | `js/166-logs.js` | module | Logs: one tab of the Observatory (admin), the on-device log viewer. | `002-log.js`: AppLog; `050-helpers.js`: confirmModal, esc, icon | — | 2 (2 value, 0 accessor): adminLogFilter, renderLogsTab | no |
-| `js/170-stats.js` | module | — | — | — | 51 (50 value, 1 accessor): CURRENCY_DEFAULTS, GENRE_GAP_MIN, HEAT_WEEKS, MONTHS, activityLevels, biggestDay, copyYearSummary, cvRoundRect, cvWrap, dailyStatsHTML, dayActivity, dayDetailHTML, dayKey, drawBookCard, drawYearImage, estimateBookValue, fallbackCopy, fmtBig, formatMoney, genreEvoHTML, heatmapHTML, libraryDefaultPrice, loadCoverImage, moodProfileHTML, paceHTML, pagesByDayMap, pagesInRange, pagesInYear, patternObservations, patternsHTML, ratingDistHTML, readingCalHTML, recordsHTML, renderMilestones, renderStats, renderYearInBooks, seriesHTML, shareBookCard, shareCanvasFile, shareYearImage, spiceProfileHTML, statsMode, tasteGateHTML, tasteGateNeeded, tasteRatedCount, userCurrency, userLocale, yearInBooksData, yearInBooksYears, yearTextSummary, yibYear (accessor) | yes |
+| `js/170-stats.js` | module | — | — | — | 53 (52 value, 1 accessor): CURRENCY_DEFAULTS, GENRE_GAP_MIN, HEAT_WEEKS, MONTHS, activityLevels, biggestDay, copyYearSummary, cvRoundRect, cvWrap, dailyStatsHTML, dayActivity, dayDetailHTML, dayKey, drawBookCard, drawYearImage, estimateBookValue, fallbackCopy, fmtBig, formatMoney, genreEvoHTML, growthCounts, growthHTML, heatmapHTML, libraryDefaultPrice, loadCoverImage, moodProfileHTML, paceHTML, pagesByDayMap, pagesInRange, pagesInYear, patternObservations, patternsHTML, ratingDistHTML, readingCalHTML, recordsHTML, renderMilestones, renderStats, renderYearInBooks, seriesHTML, shareBookCard, shareCanvasFile, shareYearImage, spiceProfileHTML, statsMode, tasteGateHTML, tasteGateNeeded, tasteRatedCount, userCurrency, userLocale, yearInBooksData, yearInBooksYears, yearTextSummary, yibYear (accessor) | yes |
 | `js/180-settings.js` | module | — | — | — | 19 (19 value, 0 accessor): renderSettings, setGroupShell, setSub, syncStatusLine, themeCardHTML, themeGalleryHTML, tsApplyPreview, tsBeginPreview, tsCloseSheet, tsConfirm, tsCovenDisplay, tsOpenSheet, tsPreviewAccent, tsPreviewTheme, tsRefreshSheetAccents, tsRevert, tsSheetHTML, tsSnapshot, tsToken | yes |
 | `js/181-appversion.js` | module | App version: which version is running on this device, and is a newer one available? | `002-log.js`: AppLog; `050-helpers.js`: icon | — | 12 (12 value, 0 accessor): APP_VERSION, _showUpdateBanner, bootVersionChecked, cachedCssStatus, checkBootVersion, checkForAppUpdate, cssHasTileFix, parseAppVersion, parseSwVersion, runningAppVersion, serverCssStatus, watchForAppUpdates | no |
 | `js/182-tileguard.js` | module | Tile guard: a post-render safety net that keeps library cover boxes at 2:3 even when a device is running a stale styles.css. | — | — | 2 (2 value, 0 accessor): tileGuard, tileGuardState | no |

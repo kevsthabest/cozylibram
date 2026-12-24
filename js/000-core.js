@@ -73,6 +73,7 @@ let calY = new Date().getFullYear(); // v63: month calendar restored
 let calM = new Date().getMonth();
 let calSel = null; // selected calendar day 'YYYY-MM-DD'
 let genreGran = 'quarter'; // v69: genre evolution granularity (year|quarter|month)
+let growthGran = 'month'; // library growth granularity (year|quarter|month) — its own state, like genreGran
 let layout = 'grid'; // v57: grid view restored (Bookmory-style); default grid
 try { layout = localStorage.getItem('spicyshelves.layout') || 'grid'; } catch (e) {}
 let sortBy = 'added'; // v404: library sort (added|title|author|rating|progress)
